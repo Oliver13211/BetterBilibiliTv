@@ -1,0 +1,42 @@
+package com.wzw.bilitv.data.settings
+
+import android.content.Context
+import com.wzw.bilitv.BiliTvApp
+
+/**
+ * 本地设置(SharedPreferences): 默认画质/弹幕自动开/频道排序与可见性/首启引导。
+ * 轻量无依赖,  TV设备够用。
+ */
+object SettingsStore {
+    private const val PREF = "bili_settings"
+
+    private fun sp() = BiliTvApp.instance.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+
+    var defaultQn: Int
+        get() = sp().getInt("default_qn", 80)
+        set(v) = sp().edit().putInt("default_qn", v).apply()
+
+    var danmakuAuto: Boolean
+        get() = sp().getBoolean("danmaku_auto", true)
+        set(v) = sp().edit().putBoolean("danmaku_auto", v).apply()
+
+    /** 可见频道category id, 按用户排序 */
+    var channels: List<Int>
+        get() {
+            val s = sp().getString("channels", null)
+            return if (s.isNullOrBlank()) listOf(1, 5, 7, 3, 2, 4)
+            else s.split(",").mapNotNull { it.toIntOrNull() }
+        }
+        set(v) = sp().edit().putString("channels", v.joinToString(",")).apply()
+
+    var firstRunDone: Boolean
+        get() = sp().getBoolean("first_run_done", false)
+        set(v) = sp().edit().putBoolean("first_run_done", v).apply()
+
+    /** 从头开始: 清设置+清登录态 */
+    fun resetAll(onCleared: () -> Unit) {
+        sp().edit().clear().apply()
+        com.wzw.bilitv.data.auth.AuthStore.clear()
+        onCleared()
+    }
+}

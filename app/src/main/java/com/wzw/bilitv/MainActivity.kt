@@ -57,6 +57,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        if (event.action == KeyEvent.ACTION_DOWN && !KeyBus.playerActive) {
+            KeyBus.homeKeyTick++ // 首页唤回列表等, 不消费
+        }
         return super.dispatchKeyEvent(event)
     }
 }

@@ -35,4 +35,7 @@ object KeyBus {
 
     /** 播放器页是否活跃: 仅此时拦截OK/方向键, 其余页面归Compose焦点导航 */
     var playerActive: Boolean = false
+
+    /** 非播放器页任意按键tick: 首页据此唤回列表(不消费事件) */
+    var homeKeyTick by mutableStateOf(0)
 }

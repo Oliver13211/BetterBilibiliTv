@@ -1,9 +1,7 @@
 package com.wzw.bilitv.ui.mine
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +17,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,23 +41,24 @@ import com.wzw.bilitv.data.api.FavResource
 import com.wzw.bilitv.data.api.HistoryItem
 import com.wzw.bilitv.data.api.NavData
 import com.wzw.bilitv.ui.components.BiliPalette
-import com.wzw.bilitv.ui.components.tvFocus
+import com.wzw.bilitv.ui.components.rememberTvFocus
 
 /**
- * 个人中心(平铺式): 头像/昵称/会员标 + 观看历史 + 我的收藏 一屏直出,
- * 不藏二级tab; 收藏夹点开为内容列表(下钻)。
+ * 个人中心(平铺式): 头像/昵称/会员标 + 历史预览5条 + 收藏预览5个,
+ * 各带"查看全部"进二级页(含搜索)。底部: 设置/关于/从头开始。
  */
 @Composable
 fun MineScreen(
     onBack: () -> Unit,
     onOpenDetail: (Long) -> Unit,
+    onOpenHistoryAll: () -> Unit,
+    onOpenFavAll: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     var navInfo by remember { mutableStateOf<NavData?>(null) }
     var loading by remember { mutableStateOf(true) }
     var history by remember { mutableStateOf<List<HistoryItem>>(emptyList()) }
     var folders by remember { mutableStateOf<List<FavFolder>>(emptyList()) }
-    var openFolder by remember { mutableStateOf<FavFolder?>(null) }
-    var resources by remember { mutableStateOf<List<FavResource>>(emptyList()) }
 
     LaunchedEffect(Unit) {
         val nav = runCatching { ApiClient.api.nav().data }.getOrNull()
@@ -71,13 +71,6 @@ fun MineScreen(
         loading = false
     }
 
-    // 实测: resource/list 的 media_id 要用文件夹的 fid(不是id), 两接口间id/fid互换
-    LaunchedEffect(openFolder?.fid) {
-        val f = openFolder ?: return@LaunchedEffect
-        resources = runCatching { ApiClient.api.favResources(f.fid).data?.medias }
-            .getOrNull().orEmpty()
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -88,9 +81,7 @@ fun MineScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            IconButton(onClick = {
-                if (openFolder != null) openFolder = null else onBack()
-            }) {
+            IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
             }
             if (loading) {
@@ -102,14 +93,11 @@ fun MineScreen(
                     color = BiliPalette.TextSec,
                 )
             } else {
-                // 头像 + 昵称 + 会员标
                 AsyncImage(
                     model = BiliUrls.img(navInfo?.face),
                     contentDescription = navInfo?.uname,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape),
+                    modifier = Modifier.size(52.dp).clip(CircleShape),
                 )
                 Column {
                     Row(
@@ -145,68 +133,83 @@ fun MineScreen(
         }
 
         if (navInfo?.isLogin == true) {
-            if (openFolder == null) {
-                SectionTitle("观看历史")
-                history.forEach { h ->
-                    ListRow(
-                        coverUrl = BiliUrls.img(h.cover),
-                        title = h.title,
-                        subtitle = buildString {
-                            if (h.progress > 0) append("进度 ${h.progress}%")
-                            if (h.videos > 1) {
-                                if (isNotEmpty()) append(" · ")
-                                append("${h.videos}P")
-                            }
-                            if (h.authorName.isNotEmpty()) {
-                                if (isNotEmpty()) append(" · ")
-                                append(h.authorName)
-                            }
-                        }.ifEmpty { "点击继续观看" },
-                        onClick = { onOpenDetail(h.history.oid) },
-                    )
-                }
-                if (history.isEmpty()) EmptyHint("暂无观看历史")
+            SectionHead("观看历史", onOpenHistoryAll)
+            history.take(5).forEach { h ->
+                ListRow(
+                    coverUrl = BiliUrls.img(h.cover),
+                    title = h.title,
+                    subtitle = buildString {
+                        if (h.progress > 0) append("进度 ${h.progress}%")
+                        if (h.authorName.isNotEmpty()) {
+                            if (isNotEmpty()) append(" · ")
+                            append(h.authorName)
+                        }
+                    }.ifEmpty { "点击继续观看" },
+                    onClick = { onOpenDetail(h.history.oid) },
+                )
+            }
+            if (history.isEmpty()) EmptyHint("暂无观看历史")
 
-                SectionTitle("我的收藏")
-                folders.forEach { f ->
-                    ListRow(
-                        coverUrl = BiliUrls.img(f.cover),
-                        title = f.name,
-                        subtitle = "打开文件夹",
-                        onClick = { openFolder = f },
-                    )
-                }
-                if (folders.isEmpty()) EmptyHint("暂无收藏文件夹")
-            } else {
-                SectionTitle("收藏: ${openFolder?.name}")
-                resources.forEach { r ->
-                    ListRow(
-                        coverUrl = BiliUrls.img(r.cover),
-                        title = r.title,
-                        subtitle = r.intro.take(40),
-                        onClick = { onOpenDetail(r.id) },
-                    )
-                }
-                if (resources.isEmpty()) EmptyHint("文件夹为空")
+            SectionHead("我的收藏", onOpenFavAll)
+            folders.take(5).forEach { f ->
+                ListRow(
+                    coverUrl = BiliUrls.img(f.cover),
+                    title = f.name,
+                    subtitle = "打开文件夹",
+                    onClick = onOpenFavAll,
+                )
+            }
+            if (folders.isEmpty()) EmptyHint("暂无收藏文件夹")
+
+            SectionHead("账号")
+            val focusSet = rememberTvFocus()
+            Surface(
+                onClick = onOpenSettings,
+                modifier = Modifier.fillMaxWidth().then(focusSet.modifier),
+                border = focusSet.border,
+                color = BiliPalette.Surface,
+                shape = RoundedCornerShape(10.dp),
+            ) {
+                Text("设置 / 频道管理 / 关于 / 从头开始", modifier = Modifier.padding(14.dp), color = BiliPalette.TextPri)
             }
         }
     }
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
-        style = MaterialTheme.typography.titleMedium,
-        color = BiliPalette.TextPri,
-    )
+private fun SectionHead(text: String, onMore: (() -> Unit)? = null) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 18.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(text, style = MaterialTheme.typography.titleMedium, color = BiliPalette.TextPri)
+        if (onMore != null) {
+            val focus = rememberTvFocus()
+            Surface(
+                onClick = onMore,
+                modifier = focus.modifier,
+                border = focus.border,
+                color = Color.Transparent,
+                shape = RoundedCornerShape(8.dp),
+            ) {
+                Text(
+                    "查看全部 ›",
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BiliPalette.Accent,
+                )
+            }
+        }
+    }
 }
 
 @Composable
 private fun EmptyHint(text: String) {
     Text(
-        text = text,
+        text,
         modifier = Modifier.padding(vertical = 8.dp),
         style = MaterialTheme.typography.bodySmall,
         color = BiliPalette.TextSec,
@@ -220,12 +223,14 @@ private fun ListRow(
     subtitle: String,
     onClick: () -> Unit,
 ) {
+    val focus = rememberTvFocus()
     Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .tvFocus(),
+            .then(focus.modifier),
+        border = focus.border,
         color = BiliPalette.Surface,
         shape = RoundedCornerShape(10.dp),
     ) {
@@ -259,6 +264,145 @@ private fun ListRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+        }
+    }
+}
+
+/** 历史全部(二级页, 带本地搜索) */
+@Composable
+fun HistoryAllScreen(
+    onBack: () -> Unit,
+    onOpenDetail: (Long) -> Unit,
+) {
+    var loading by remember { mutableStateOf(true) }
+    var items by remember { mutableStateOf<List<HistoryItem>>(emptyList()) }
+    var query by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        items = runCatching { ApiClient.api.history(60).data?.list }
+            .getOrNull().orEmpty()
+        loading = false
+    }
+
+    val filtered = items.filter {
+        query.isBlank() || it.title.contains(query, ignoreCase = true)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+            }
+            Text("全部历史", style = MaterialTheme.typography.headlineSmall)
+        }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text("搜索历史") },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+        )
+        if (loading) {
+            CircularProgressIndicator(modifier = Modifier.padding(24.dp))
+        } else {
+            filtered.forEach { h ->
+                ListRow(
+                    coverUrl = BiliUrls.img(h.cover),
+                    title = h.title,
+                    subtitle = buildString {
+                        if (h.progress > 0) append("进度 ${h.progress}%")
+                        if (h.authorName.isNotEmpty()) {
+                            if (isNotEmpty()) append(" · ")
+                            append(h.authorName)
+                        }
+                    }.ifEmpty { "点击继续观看" },
+                    onClick = { onOpenDetail(h.history.oid) },
+                )
+            }
+            if (filtered.isEmpty()) EmptyHint("无匹配历史")
+        }
+    }
+}
+
+/** 收藏全部(二级页): 文件夹列表(带搜索) → 文件夹内容(带搜索) */
+@Composable
+fun FavAllScreen(
+    onBack: () -> Unit,
+    onOpenDetail: (Long) -> Unit,
+) {
+    var loading by remember { mutableStateOf(true) }
+    var folders by remember { mutableStateOf<List<FavFolder>>(emptyList()) }
+    var openFolder by remember { mutableStateOf<FavFolder?>(null) }
+    var resources by remember { mutableStateOf<List<FavResource>>(emptyList()) }
+    var query by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        folders = runCatching { ApiClient.api.favFolders().data }.getOrNull().orEmpty()
+        loading = false
+    }
+    LaunchedEffect(openFolder?.fid) {
+        val f = openFolder ?: return@LaunchedEffect
+        resources = runCatching { ApiClient.api.favResources(f.fid).data?.medias }
+            .getOrNull().orEmpty()
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = {
+                if (openFolder != null) openFolder = null else onBack()
+            }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+            }
+            Text(
+                openFolder?.let { "收藏: ${it.name}" } ?: "全部收藏",
+                style = MaterialTheme.typography.headlineSmall,
+            )
+        }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text(if (openFolder == null) "搜索文件夹" else "搜索收藏内容") },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+        )
+        if (loading) {
+            CircularProgressIndicator(modifier = Modifier.padding(24.dp))
+        } else if (openFolder == null) {
+            folders.filter {
+                query.isBlank() || it.name.contains(query, ignoreCase = true)
+            }.forEach { f ->
+                ListRow(
+                    coverUrl = BiliUrls.img(f.cover),
+                    title = f.name,
+                    subtitle = "打开文件夹",
+                    onClick = { openFolder = f; query = "" },
+                )
+            }
+        } else {
+            resources.filter {
+                query.isBlank() || it.title.contains(query, ignoreCase = true)
+            }.forEach { r ->
+                ListRow(
+                    coverUrl = BiliUrls.img(r.cover),
+                    title = r.title,
+                    subtitle = r.intro.take(40),
+                    onClick = { onOpenDetail(r.id) },
+                )
             }
         }
     }

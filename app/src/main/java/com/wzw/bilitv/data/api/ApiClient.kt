@@ -55,6 +55,43 @@ object ApiClient {
         )
     }
 
+    /**
+     * HTTP/2 流重置重试: B站CDN/API间歇性 stream reset (INTERNAL_ERROR/CANCEL),
+     * 不重试会导致分区空/播放中断/探针失败。IOException重试最多2次。
+     */
+    /**
+     * HTTP/2 流重置重试: B站API间歇性 stream reset (INTERNAL_ERROR/CANCEL)。
+     * 重置常发生在响应体读取阶段(proceed返回之后), 故对API域响应体在拦截器内
+     * 完整缓冲(重试可捕获); 媒体CDN域直放(不缓冲, 保起播速度)。
+     */
+    private val retryInterceptor = Interceptor { chain ->
+        val req = chain.request()
+        val isApi = req.url.host.endsWith("bilibili.com")
+        if (!isApi) return@Interceptor chain.proceed(req)
+        var attempt = 0
+        while (true) {
+            try {
+                val resp = chain.proceed(req)
+                val body = resp.body
+                if (body == null) return@Interceptor resp
+                val bytes = body.bytes() // 完整读取: 体读取期的reset也落入重试范围
+                return@Interceptor resp.newBuilder()
+                    .body(okhttp3.ResponseBody.create(body.contentType(), bytes))
+                    .build()
+            } catch (t: Throwable) {
+                if (attempt >= 2 || t !is java.io.IOException) throw t
+                attempt++
+                android.util.Log.w(
+                    "BiliTV-NET",
+                    "retry#${attempt} ${req.url.encodedPath} after ${t.javaClass.simpleName}",
+                )
+            }
+        }
+
+        @Suppress("UNREACHABLE_CODE")
+        throw IllegalStateException("retry loop exited")
+    }
+
     private val netLog = Interceptor { chain ->
         val req = chain.request()
         val start = System.currentTimeMillis()
@@ -142,6 +179,9 @@ object ApiClient {
     fun init() {
         val client = OkHttpClient.Builder()
             .dns(ipv4Dns)
+            // 强制HTTP/1.1: B站HTTP/2对部分请求确定性stream reset(INTERNAL_ERROR)
+            .protocols(listOf(okhttp3.Protocol.HTTP_1_1))
+            .addInterceptor(retryInterceptor)
             .addInterceptor(headersInterceptor)
             .addInterceptor(buvidInterceptor)
             .addInterceptor(WbiInterceptor())
@@ -159,6 +199,8 @@ object ApiClient {
         rawClient = client
         imageClient = OkHttpClient.Builder()
             .dns(ipv4Dns)
+            .protocols(listOf(okhttp3.Protocol.HTTP_1_1))
+            .addInterceptor(retryInterceptor)
             .addInterceptor(headersInterceptor)
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)

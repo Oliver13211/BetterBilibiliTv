@@ -61,6 +61,11 @@ object AuthStore {
         }
     }
 
+    /** 从头开始: 清空cookie/凭证 */
+    fun clear() {
+        prefs.edit().clear().apply()
+    }
+
     private fun restore() {
         val raw = prefs.getString(KEY_COOKIES, null) ?: return
         raw.split("\n").forEach { line ->

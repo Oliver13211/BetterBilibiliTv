@@ -18,6 +18,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +38,8 @@ import com.wzw.bilitv.data.api.ApiClient
 import com.wzw.bilitv.data.api.BiliUrls
 import com.wzw.bilitv.data.api.SpaceVideo
 import com.wzw.bilitv.data.api.UpCard
-import com.wzw.bilitv.ui.components.tvFocus
+import com.wzw.bilitv.ui.components.BiliPalette
+import com.wzw.bilitv.ui.components.rememberTvFocus
 
 /**
  * UP主页: 卡片信息(头像/昵称/签名) + 投稿列表。
@@ -162,13 +164,21 @@ fun SpaceScreen(
 
 @Composable
 private fun SpaceVideoRow(v: SpaceVideo, onClick: () -> Unit) {
-    Row(
+    val focus = rememberTvFocus()
+    Surface(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .tvFocus()
-            .clickable(onClick = onClick),
+            .then(focus.modifier),
+        border = focus.border,
+        color = BiliPalette.Surface,
+        shape = RoundedCornerShape(10.dp),
+    ) {
+        Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -198,6 +208,7 @@ private fun SpaceVideoRow(v: SpaceVideo, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
         }
     }
 }

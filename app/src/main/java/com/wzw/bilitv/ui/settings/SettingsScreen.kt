@@ -1,0 +1,247 @@
+package com.wzw.bilitv.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.wzw.bilitv.data.player.Quality
+import com.wzw.bilitv.data.settings.SettingsStore
+import com.wzw.bilitv.ui.components.BiliPalette
+import com.wzw.bilitv.ui.components.rememberTvFocus
+import com.wzw.bilitv.ui.home.ZONES
+
+/** 设置: 默认画质 / 弹幕自动开 / 频道管理 / 关于 / 从头开始 */
+@Composable
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onAbout: () -> Unit,
+    onReset: () -> Unit,
+) {
+    var qn by remember { mutableStateOf(SettingsStore.defaultQn) }
+    var dmAuto by remember { mutableStateOf(SettingsStore.danmakuAuto) }
+    var channels by remember { mutableStateOf(SettingsStore.channels) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+            }
+            Text("设置", style = MaterialTheme.typography.headlineSmall)
+        }
+
+        SectionTitle("默认播放清晰度")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Quality.options.forEach { q ->
+                val sel = qn == q.qn
+                val focus = rememberTvFocus()
+                Surface(
+                    onClick = { qn = q.qn; SettingsStore.defaultQn = q.qn },
+                    modifier = focus.modifier,
+                    border = focus.border,
+                    color = if (sel) BiliPalette.Accent else BiliPalette.SurfaceHi,
+                    shape = RoundedCornerShape(8.dp),
+                ) {
+                    Text(
+                        q.label,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        color = if (sel) Color.White else BiliPalette.TextPri,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
+
+        SectionTitle("弹幕")
+        val focusDm = rememberTvFocus()
+        Surface(
+            onClick = { dmAuto = !dmAuto; SettingsStore.danmakuAuto = dmAuto },
+            modifier = Modifier.fillMaxWidth().then(focusDm.modifier),
+            border = focusDm.border,
+            color = BiliPalette.Surface,
+            shape = RoundedCornerShape(10.dp),
+        ) {
+            Text(
+                "自动开启弹幕: ${if (dmAuto) "开" else "关"}",
+                modifier = Modifier.padding(14.dp),
+                color = BiliPalette.TextPri,
+            )
+        }
+
+        SectionTitle("频道管理 (上下移动排序, 点击显示/隐藏)")
+        channels.forEachIndexed { i, id ->
+            val name = ZONES.firstOrNull { it.first == id }?.second ?: "$id"
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val focusUp = rememberTvFocus()
+                Surface(
+                    onClick = {
+                        if (i > 0) {
+                            val list = channels.toMutableList()
+                            val t = list[i - 1]; list[i - 1] = list[i]; list[i] = t
+                            channels = list; SettingsStore.channels = list
+                        }
+                    },
+                    modifier = focusUp.modifier,
+                    border = focusUp.border,
+                    color = BiliPalette.SurfaceHi,
+                    shape = RoundedCornerShape(8.dp),
+                ) { Text("↑", modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) }
+
+                val focusVis = rememberTvFocus()
+                Surface(
+                    onClick = {
+                        val list = channels.toMutableList()
+                        if (list.size > 1) {
+                            list.removeAt(i)
+                            channels = list; SettingsStore.channels = list
+                        }
+                    },
+                    modifier = Modifier.weight(1f).then(focusVis.modifier),
+                    border = focusVis.border,
+                    color = BiliPalette.Surface,
+                    shape = RoundedCornerShape(8.dp),
+                ) {
+                    Text(
+                        name,
+                        modifier = Modifier.padding(12.dp),
+                        color = BiliPalette.TextPri,
+                    )
+                }
+
+                val focusDown = rememberTvFocus()
+                Surface(
+                    onClick = {
+                        if (i < channels.lastIndex) {
+                            val list = channels.toMutableList()
+                            val t = list[i + 1]; list[i + 1] = list[i]; list[i] = t
+                            channels = list; SettingsStore.channels = list
+                        }
+                    },
+                    modifier = focusDown.modifier,
+                    border = focusDown.border,
+                    color = BiliPalette.SurfaceHi,
+                    shape = RoundedCornerShape(8.dp),
+                ) { Text("↓", modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) }
+            }
+        }
+        // 可添加回的频道
+        val hidden = ZONES.map { it.first }.filter { it !in channels }
+        if (hidden.isNotEmpty()) {
+            SectionTitle("添加频道")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                hidden.forEach { id ->
+                    val name = ZONES.first { it.first == id }.second
+                    val focusAdd = rememberTvFocus()
+                    Surface(
+                        onClick = {
+                            val list = channels + id
+                            channels = list; SettingsStore.channels = list
+                        },
+                        modifier = focusAdd.modifier,
+                        border = focusAdd.border,
+                        color = BiliPalette.SurfaceHi,
+                        shape = RoundedCornerShape(8.dp),
+                    ) {
+                        Text(
+                            "+ $name",
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            color = BiliPalette.TextPri,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+        }
+
+        SectionTitle("其他")
+        val focusAbout = rememberTvFocus()
+        Surface(
+            onClick = onAbout,
+            modifier = Modifier.fillMaxWidth().then(focusAbout.modifier),
+            border = focusAbout.border,
+            color = BiliPalette.Surface,
+            shape = RoundedCornerShape(10.dp),
+        ) { Text("关于", modifier = Modifier.padding(14.dp), color = BiliPalette.TextPri) }
+
+        val focusReset = rememberTvFocus()
+        Surface(
+            onClick = onReset,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).then(focusReset.modifier),
+            border = focusReset.border,
+            color = BiliPalette.Surface,
+            shape = RoundedCornerShape(10.dp),
+        ) {
+            Text(
+                "从头开始使用 (清设置+退出登录)",
+                modifier = Modifier.padding(14.dp),
+                color = BiliPalette.Error,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
+        style = MaterialTheme.typography.titleMedium,
+        color = BiliPalette.TextPri,
+    )
+}
+
+/** 关于页 */
+@Composable
+fun AboutScreen(onBack: () -> Unit) {
+    Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+            }
+            Text("关于", style = MaterialTheme.typography.headlineSmall)
+        }
+        Text(
+            "哔哩TV\n\n" +
+                "面向电视的第三方 B站 客户端。\n" +
+                "仅使用 B站 公开接口, 模仿正常手机 B站 设备在电视上播放,\n" +
+                "无破解/反篡改/伪装行为。\n\n" +
+                "登录凭证加密存储本机, 不上传不共享。\n" +
+                "账号权益(大会员/4K)由 B站 服务器下发。\n\n" +
+                "开源协议: GPL-3.0",
+            style = MaterialTheme.typography.bodyMedium,
+            color = BiliPalette.TextSec,
+            modifier = Modifier.padding(top = 16.dp),
+        )
+    }
+}

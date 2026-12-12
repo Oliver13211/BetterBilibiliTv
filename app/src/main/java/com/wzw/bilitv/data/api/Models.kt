@@ -16,6 +16,7 @@ data class SearchVideo(
     @SerializedName("mid") val mid: Long = 0,
     @SerializedName("author") val author: String = "",
     @SerializedName("title") val titleHtml: String = "",
+    @SerializedName("pic") val pic: String = "",
     @SerializedName("play") val play: String = "",
 )
 
@@ -261,3 +262,15 @@ data class SpaceVideo(
     @SerializedName("video_review") val dm: Int = 0,
     @SerializedName("pubtime") val pubtime: Long = 0,
 )
+
+// ---- 分区筛选标签 (x/tv/v2/pgc/labels) ----
+data class ZoneLabelsData(val filters: List<ZoneFilter> = emptyList())
+
+data class ZoneFilter(
+    val field: String = "",
+    val name: String = "",
+    val values: List<ZoneFilterValue> = emptyList(),
+)
+
+// value.type: 2=classification_id 3=cond 4=sort_type (照TV原版ZoneIndexFragment映射)
+data class ZoneFilterValue(val name: String = "", val keyword: String = "", val type: Int = 0)

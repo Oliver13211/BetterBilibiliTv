@@ -40,7 +40,8 @@ import com.wzw.bilitv.data.api.ApiClient
 import com.wzw.bilitv.data.api.BiliUrls
 import com.wzw.bilitv.data.api.SeasonEp
 import com.wzw.bilitv.data.api.SeasonInfo
-import com.wzw.bilitv.ui.components.tvFocus
+import com.wzw.bilitv.ui.components.BiliPalette
+import com.wzw.bilitv.ui.components.rememberTvFocus
 
 /**
  * 番剧/PGC单季详情: 封面+简介+选集网格。
@@ -144,8 +145,29 @@ fun PgcDetailScreen(
                 modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
                 style = MaterialTheme.typography.titleMedium,
             )
-            EpisodeGrid(s.episodes) { ep ->
+            // 分批渲染: 1283集一次全compose会卡死UI
+            var visible by remember { mutableStateOf(60) }
+            EpisodeGrid(s.episodes.take(visible)) { ep ->
                 if (ep.cid != 0L) onPlay(ep.aid, ep.cid, 80)
+            }
+            if (visible < s.episodes.size) {
+                val focus = rememberTvFocus()
+                Surface(
+                    onClick = { visible += 120 },
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(top = 12.dp, bottom = 24.dp)
+                        .then(focus.modifier),
+                    border = focus.border,
+                    color = BiliPalette.SurfaceHi,
+                    shape = RoundedCornerShape(10.dp),
+                ) {
+                    Text(
+                        "加载更多选集 (${visible}/${s.episodes.size})",
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
+                        color = BiliPalette.TextPri,
+                    )
+                }
             }
             androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = 24.dp))
         }
@@ -166,13 +188,15 @@ private fun EpisodeGrid(episodes: List<SeasonEp>, onPlay: (SeasonEp) -> Unit) {
                 val name = ep.longTitle.ifBlank { ep.title }
                 if (name.isNotBlank()) append(" $name")
             }
+            val focus = rememberTvFocus()
             Surface(
                 onClick = { onPlay(ep) },
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier
                     .fillMaxWidth(0.3f)
-                    .tvFocus(RoundedCornerShape(8.dp)),
+                    .then(focus.modifier),
+                border = focus.border,
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),

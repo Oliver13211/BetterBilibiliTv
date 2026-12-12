@@ -44,6 +44,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
 import com.wzw.bilitv.data.api.VideoCard
+import com.wzw.bilitv.data.api.ApiClient
 import com.wzw.bilitv.data.danmaku.DanmakuItem
 import com.wzw.bilitv.data.danmaku.DanmakuRepo
 import com.wzw.bilitv.data.feed.FeedCache
@@ -52,7 +53,7 @@ import com.wzw.bilitv.data.player.PlayerRepo
 import com.wzw.bilitv.data.player.Quality
 import com.wzw.bilitv.ui.components.BiliPalette
 import com.wzw.bilitv.ui.components.DanmakuLayer
-import com.wzw.bilitv.ui.components.tvFocus
+import com.wzw.bilitv.ui.components.rememberTvFocus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -77,10 +78,11 @@ fun PlayerScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var currentQn by remember { mutableStateOf(qn) }
     var danmaku by remember { mutableStateOf<List<DanmakuItem>>(emptyList()) }
-    var danmakuOn by remember { mutableStateOf(true) }
+    var danmakuOn by remember { mutableStateOf(com.wzw.bilitv.data.settings.SettingsStore.danmakuAuto) }
     var curAid by remember { mutableStateOf(aid) }
     var curCid by remember { mutableStateOf(cid) }
     var controlsVisible by remember { mutableStateOf(false) }
+    var speed by remember { mutableStateOf(1f) }
     var paused by remember { mutableStateOf(false) }
     var posMs by remember { mutableStateOf(0L) }
     var durMs by remember { mutableStateOf(0L) }
@@ -107,10 +109,22 @@ fun PlayerScreen(
         danmaku = DanmakuRepo.fetch(curCid)
     }
 
-    // 起播/切视频: 加载流
+    // 起播/切视频: 加载流 + 历史进度续播
     LaunchedEffect(curAid, curCid) {
         controlsVisible = false
+        var progress = 0
+        val job = launch {
+            progress = runCatching {
+                ApiClient.api.history(20).data?.list
+                    ?.firstOrNull { it.history.oid == curAid }?.progress
+            }.getOrNull() ?: 0
+        }
         PlayerRepo.load(player, curAid, curCid, currentQn) { msg -> errorMsg = msg }
+        job.join()
+        if (progress in 1..99) {
+            val dur = player.duration
+            if (dur > 0) player.seekTo(dur * progress / 100)
+        }
     }
 
     // 播放状态同步
@@ -212,6 +226,8 @@ fun PlayerScreen(
             factory = { ctx ->
                 PlayerView(ctx).apply {
                     useController = false // 自绘TV风格控制条
+                    isFocusable = false
+                    isFocusableInTouchMode = false
                     layoutParams = FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -337,6 +353,11 @@ fun PlayerScreen(
                 },
                 danmakuOn = danmakuOn,
                 onDanmakuToggle = { danmakuOn = !danmakuOn },
+                speed = speed,
+                onSpeed = { s ->
+                    speed = s
+                    player.setPlaybackSpeed(s)
+                },
                 playlist = playlist,
                 curIndex = curIndex,
                 onSwitchTo = { index ->
@@ -368,6 +389,8 @@ private fun PlayerMenu(
     onSeek: (Long) -> Unit,
     danmakuOn: Boolean,
     onDanmakuToggle: () -> Unit,
+    speed: Float,
+    onSpeed: (Float) -> Unit,
     playlist: List<VideoCard>,
     curIndex: Int,
     onSwitchTo: (Int) -> Unit,
@@ -422,6 +445,16 @@ private fun PlayerMenu(
                 )
                 Spacer(Modifier.height(6.dp))
 
+                MenuSectionTitle("倍速")
+                listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { s ->
+                    MenuRow(
+                        label = if (s == 1f) "1.0x (正常)" else "${s}x",
+                        selected = speed == s,
+                        onClick = { onSpeed(s) },
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+
                 MenuSectionTitle("播放控制")
                 MenuRow(label = "快退 10 秒", selected = false, onClick = { onSeek(-10_000) })
                 MenuRow(label = "快进 10 秒", selected = false, onClick = { onSeek(10_000) })
@@ -468,12 +501,14 @@ private fun MenuRow(
     focusFirst: Boolean = false,
     firstFocus: FocusRequester? = null,
 ) {
+    val focus = rememberTvFocus()
     Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .tvFocus(RoundedCornerShape(8.dp))
+            .then(focus.modifier)
             .then(if (focusFirst && firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier),
+        border = focus.border,
         color = if (selected) BiliPalette.AccentDim else BiliPalette.SurfaceHi,
         shape = RoundedCornerShape(8.dp),
     ) {

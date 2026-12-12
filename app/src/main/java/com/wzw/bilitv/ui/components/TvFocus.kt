@@ -1,6 +1,6 @@
 package com.wzw.bilitv.ui.components
 
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -8,11 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.RoundedCornerShape
 
 /** 全局统一配色(取色规范): 一个强调色 + 中性灰阶, 不再混用 */
 object BiliPalette {
@@ -28,18 +25,19 @@ object BiliPalette {
 }
 
 /**
- * TV遥控器焦点环: 焦点时粉色描边+底色微亮, 失焦还原。
- * 所有可聚焦交互项统一挂这个, 解决"遥控器操作效果差/不知道焦点在哪"。
+ * TV焦点状态: 焦点描边用 Surface 的 border 参数绘制(与填充同节点同形状),
+ * 保证"环=填充"精确对齐; 旧版外置border会在填充外大一圈。
  */
-fun Modifier.tvFocus(shape: RoundedCornerShape = RoundedCornerShape(10.dp)): Modifier =
-    composed {
-        var focused by remember { mutableStateOf(false) }
-        this
-            .onFocusChanged { focused = it.isFocused }
-            .clip(shape)
-            .border(
-                width = if (focused) 2.dp else 0.dp,
-                color = if (focused) BiliPalette.Accent else Color.Transparent,
-                shape = shape,
-            )
-    }
+class TvFocus internal constructor(
+    val modifier: Modifier,
+    val border: BorderStroke?,
+)
+
+@Composable
+fun rememberTvFocus(): TvFocus {
+    var focused by remember { mutableStateOf(false) }
+    val modifier = Modifier.onFocusChanged { focused = it.isFocused }
+    val border =
+        if (focused) BorderStroke(2.dp, BiliPalette.Accent) else null
+    return TvFocus(modifier, border)
+}

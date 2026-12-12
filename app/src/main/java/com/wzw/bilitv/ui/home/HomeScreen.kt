@@ -2,6 +2,11 @@ package com.wzw.bilitv.ui.home
 
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +41,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.ui.PlayerView
@@ -47,13 +59,14 @@ import com.wzw.bilitv.data.api.NavData
 import com.wzw.bilitv.data.api.VideoCard
 import com.wzw.bilitv.data.feed.FeedCache
 import com.wzw.bilitv.data.player.PlayerRepo
-import com.wzw.bilitv.ui.components.tvFocus
-import kotlinx.coroutines.delay
+import com.wzw.bilitv.data.settings.SettingsStore
+import com.wzw.bilitv.ui.components.BiliPalette
+import com.wzw.bilitv.ui.components.rememberTvFocus
 
 /**
- * 首页(云视听小电视风格):
- * 左侧视频列表(D-pad上下选), 右侧半幅实时预览选中视频,
- * 按确定键直接进全屏播放。
+ * 首页(云视听小电视式): 视频全屏播放选中项, 左半栏半透明列表浮层;
+ * 闲置5秒列表退去→视频全屏; 任意按键列表回来。
+ * 推荐流60秒自动刷新(保持选中aid)。
  */
 @Composable
 fun HomeScreen(
@@ -62,149 +75,243 @@ fun HomeScreen(
     onMine: () -> Unit,
     onPlay: (aid: Long, cid: Long) -> Unit,
     onOpenPgc: (Long) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     var navInfo by remember { mutableStateOf<NavData?>(null) }
     var videos by remember { mutableStateOf<List<VideoCard>>(emptyList()) }
     var feedFailed by remember { mutableStateOf(false) }
     var selectedIndex by remember { mutableStateOf(0) }
-    var channel by remember { mutableStateOf<Int?>(null) } // null=推荐, 其余=分区category
+    var channel by remember { mutableStateOf<Int?>(null) }
+    var listVisible by remember { mutableStateOf(true) }
     var previewLoading by remember { mutableStateOf(false) }
+    var idleKey by remember { mutableStateOf(0) }
 
     val previewPlayer = remember { PlayerRepo.createPlayer() }
 
-    LaunchedEffect(Unit) {
-        navInfo = runCatching { ApiClient.api.nav().data }.getOrNull()
+    suspend fun loadFeed() {
         val list = runCatching { ApiClient.api.popular(24).data?.list }.getOrNull()
-        videos = list.orEmpty()
-        feedFailed = list == null
-        FeedCache.videos = videos // 播放器"快速切换视频"数据源
+        if (list != null) {
+            val keepAid = videos.getOrNull(selectedIndex)?.aid
+            videos = list
+            feedFailed = false
+            val idx = list.indexOfFirst { it.aid == keepAid }
+            if (idx >= 0) selectedIndex = idx
+        } else {
+            feedFailed = true
+        }
+        FeedCache.videos = videos
     }
 
-    // 选中变化 -> 右侧预览(低清晰度快速起播); LaunchedEffect自动取消过期的加载
+    LaunchedEffect(Unit) {
+        navInfo = runCatching { ApiClient.api.nav().data }.getOrNull()
+        loadFeed()
+    }
+
+    // 60秒自动刷新推荐
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000)
+            if (channel == null) loadFeed()
+        }
+    }
+
+    // 选中变化 -> 全屏预览(低清快速起播)
     LaunchedEffect(selectedIndex, videos.size) {
         val v = videos.getOrNull(selectedIndex) ?: return@LaunchedEffect
         if (v.cid == 0L) return@LaunchedEffect
         previewLoading = true
-        delay(200) // 防抖: 快速翻列表时不频繁发请求
-        PlayerRepo.load(previewPlayer, v.aid, v.cid, 32) { }
+        kotlinx.coroutines.delay(200)
+        PlayerRepo.load(previewPlayer, v.aid, v.cid, 64) { }
         previewLoading = false
     }
 
-    DisposableEffect(Unit) {
-        onDispose { previewPlayer.release() }
-    }
-
-    // 切到分区tab时暂停预览, 切回推荐恢复
-    LaunchedEffect(channel) {
-        if (channel != null) previewPlayer.pause() else if (videos.isNotEmpty()) {
-            videos.getOrNull(selectedIndex)?.takeIf { it.cid != 0L }?.let {
-                PlayerRepo.load(previewPlayer, it.aid, it.cid, 32) { }
-            }
+    // 任意按键唤回列表(Activity级兜底, PlayerView抢焦点时Compose收不到)
+    LaunchedEffect(com.wzw.bilitv.data.player.KeyBus.homeKeyTick) {
+        if (com.wzw.bilitv.data.player.KeyBus.homeKeyTick > 0) {
+            listVisible = true
+            idleKey++
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        // 顶栏
+    // 闲置5秒列表退去
+    LaunchedEffect(idleKey, listVisible) {
+        if (listVisible) {
+            kotlinx.coroutines.delay(5_000)
+            listVisible = false
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            previewPlayer.pause()
+            previewPlayer.release()
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                detectTapGestures {
+                    listVisible = true
+                    idleKey++
+                }
+            }
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) {
+                    listVisible = true
+                    idleKey++
+                }
+                false
+            },
+    ) {
+        // 全屏视频
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    useController = false
+                    // 不抢焦点: 否则Compose的onPreviewKeyEvent收不到按键(列表唤不回)
+                    isFocusable = false
+                    isFocusableInTouchMode = false
+                    layoutParams = FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
+                }
+            },
+            update = { it.player = previewPlayer },
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        if (previewLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(48.dp),
+            )
+        }
+
+        // 列表退去时: 透明捕获层(触摸唤回列表; z序在顶栏之下, 顶栏保持可点)
+        if (!listVisible) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        detectTapGestures {
+                            listVisible = true
+                            idleKey++
+                        }
+                    },
+            )
+        }
+
+        // 顶栏(半透明渐变底)
         Row(
             modifier = Modifier
+                .align(Alignment.TopStart)
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 10.dp),
+                .background(Color.Black.copy(alpha = 0.45f))
+                .padding(horizontal = 24.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "BiliTV",
+                text = "哔哩TV",
                 style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = BiliPalette.Accent,
             )
             Box(modifier = Modifier.weight(1f))
             val info = navInfo
             if (info?.isLogin == true) {
                 Text(
                     text = "已登录: ${info.uname}" + if (info.vipStatus > 0) " (大会员)" else "",
-                    color = MaterialTheme.colorScheme.primary,
+                    color = BiliPalette.Accent,
                 )
             } else {
                 OutlinedButton(onClick = onLogin) { Text("登录") }
             }
             OutlinedButton(onClick = onMine) { Text("我的") }
+            IconButton(onClick = onOpenSettings) { Text("⚙") }
             IconButton(onClick = onSearch) {
                 Icon(Icons.Filled.Search, contentDescription = "搜索")
             }
         }
 
-        ChannelTabs(selected = channel, onSelect = { channel = it })
-
-        if (channel == null) Row(modifier = Modifier.fillMaxSize()) {
-            // 左列: 视频列表
-            LazyColumn(
-                modifier = Modifier
-                    .width(430.dp)
-                    .fillMaxHeight(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    start = 24.dp, end = 12.dp, top = 4.dp, bottom = 24.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (feedFailed) {
-                    item { Text("推荐加载失败, 请用搜索", color = Color(0xFFFF8A8A)) }
-                }
-                itemsIndexed(videos, key = { _, v -> v.aid }) { index, v ->
-                    VideoRow(
-                        video = v,
-                        selected = index == selectedIndex,
-                        onFocusChanged = { focused ->
-                            if (focused) selectedIndex = index
-                        },
-                        onClick = {
-                            if (v.cid != 0L) onPlay(v.aid, v.cid)
-                        },
-                    )
-                }
-            }
-
-            // 右侧: 半幅预览
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .padding(end = 24.dp, top = 4.dp, bottom = 24.dp),
-            ) {
-                AndroidView(
-                    factory = { ctx ->
-                        PlayerView(ctx).apply {
-                            useController = false
-                            layoutParams = FrameLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                            )
-                        }
-                    },
-                    update = { it.player = previewPlayer },
+        AnimatedVisibility(
+            visible = listVisible,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopStart),
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                // 频道tab
+                Row(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(12.dp)),
-                )
-                if (previewLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .size(48.dp),
-                    )
+                        .fillMaxWidth()
+                        .padding(start = 24.dp, top = 64.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    ChannelTabs(selected = channel, onSelect = { channel = it })
                 }
-                videos.getOrNull(selectedIndex)?.let { v ->
-                    Text(
-                        text = v.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White,
+
+                if (channel == null) {
+                    // 左半栏半透明列表
+                    Surface(
                         modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(16.dp),
-                    )
+                            .width(430.dp)
+                            .fillMaxHeight()
+                            .padding(start = 16.dp, top = 110.dp, bottom = 16.dp),
+                        color = Color.Black.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (feedFailed) {
+                                item { Text("推荐加载失败, 请用搜索", color = BiliPalette.Error) }
+                            }
+                            itemsIndexed(videos, key = { _, v -> v.aid }) { index, v ->
+                                VideoRow(
+                                    video = v,
+                                    selected = index == selectedIndex,
+                                    onFocusChanged = { focused ->
+                                        if (focused) selectedIndex = index
+                                    },
+                                    onClick = { if (v.cid != 0L) onPlay(v.aid, v.cid) },
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    // 分区: 全屏海报网格(带半透明底)
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = 110.dp),
+                        color = Color.Black.copy(alpha = 0.55f),
+                    ) {
+                        ZoneGrid(category = channel!!, onOpenPgc = onOpenPgc)
+                    }
                 }
             }
-        } else {
-            ZoneGrid(category = channel!!, onOpenPgc = onOpenPgc)
+        }
+
+        if (!listVisible) {
+            videos.getOrNull(selectedIndex)?.let { v ->
+                Text(
+                    text = v.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(24.dp)
+                        .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
         }
     }
 }
@@ -216,18 +323,19 @@ private fun VideoRow(
     onFocusChanged: (Boolean) -> Unit,
     onClick: () -> Unit,
 ) {
+    val focus = rememberTvFocus()
     Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .tvFocus()
+            .then(focus.modifier)
             .onFocusChanged { onFocusChanged(it.isFocused) },
-        color = if (selected) MaterialTheme.colorScheme.surfaceVariant
-        else MaterialTheme.colorScheme.surface,
+        border = focus.border,
+        color = if (selected) BiliPalette.AccentDim else Color.Transparent,
         shape = RoundedCornerShape(10.dp),
     ) {
         Row(
-            modifier = Modifier.padding(10.dp),
+            modifier = Modifier.padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -236,22 +344,23 @@ private fun VideoRow(
                 contentDescription = video.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(width = 128.dp, height = 76.dp)
+                    .size(width = 116.dp, height = 68.dp)
                     .clip(RoundedCornerShape(6.dp)),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = video.title,
-                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 2,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = BiliPalette.TextPri,
                 )
                 Text(
                     text = "${video.owner.name} · ${video.tname}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BiliPalette.TextSec,
                 )
             }
         }

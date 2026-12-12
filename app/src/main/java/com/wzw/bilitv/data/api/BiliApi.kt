@@ -129,13 +129,20 @@ interface BiliApi {
     ): ApiResponse<com.google.gson.JsonElement>
 
     // ---- 分区频道 (TV端点, 认cookie) ----
-    /** 分区内容: category 1=番剧 2=电影 3=纪录片 4=国创 5=电视剧 6=综艺 */
+    /** 分区内容: category 1=番剧 2=电影 3=纪录片 4=国创 5=电视剧 6=综艺; 筛选参数照TV原版 */
     @GET("x/tv/index/v2/pgc")
     suspend fun zoneContent(
         @Query("category") category: Int,
         @Query("pn") pn: Int = 1,
         @Query("ps") ps: Int = 30,
+        @Query("classification_id") classificationId: String? = null,
+        @Query("cond") cond: String? = null,
+        @Query("sort_type") sortType: String? = null,
     ): ApiResponse<ZoneData>
+
+    /** 分区筛选标签 */
+    @GET("x/tv/v2/pgc/labels")
+    suspend fun zoneLabels(@Query("category") category: Int): ApiResponse<ZoneLabelsData>
 
     /** 番剧单季选集(响应包在result, 非data) */
     @GET("pgc/view/web/season")

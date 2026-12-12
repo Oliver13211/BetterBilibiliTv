@@ -39,7 +39,7 @@ import com.wzw.bilitv.data.api.ApiResponse
 import com.wzw.bilitv.data.api.FollowingCache
 import com.wzw.bilitv.data.api.ViewInfo
 import com.wzw.bilitv.data.auth.AuthStore
-import com.wzw.bilitv.ui.components.tvFocus
+import com.wzw.bilitv.ui.components.rememberTvFocus
 import com.wzw.bilitv.data.player.Quality
 import com.google.gson.JsonElement
 import kotlinx.coroutines.delay
@@ -230,9 +230,11 @@ fun DetailScreen(
                 pages.forEachIndexed { i, page ->
                     val label = page.part.takeIf { it.isNotBlank() && it != "default-CV0" }
                         ?.take(10)
+                    val focus = rememberTvFocus()
                     Surface(
                         onClick = { onPlay(aid, page.cid, qn) },
-                        modifier = Modifier.tvFocus(RoundedCornerShape(6.dp)),
+                        modifier = focus.modifier,
+                        border = focus.border,
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         shape = RoundedCornerShape(6.dp),
                     ) {
