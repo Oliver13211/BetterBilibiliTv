@@ -126,35 +126,51 @@ data class OtherStatesData(
     @SerializedName("has_follow") val hasFollow: Boolean = false,
 )
 
-// ---- 观看历史 ----
+// ---- 我的关注列表(followings, cookie鉴权可用) ----
+data class FollowingsData(
+    @SerializedName("total") val total: Int = 0,
+    @SerializedName("list") val list: List<FollowingItem> = emptyList(),
+)
+
+data class FollowingItem(
+    @SerializedName("mid") val mid: Long = 0,
+    @SerializedName("attribute") val attribute: Int = 0,
+    @SerializedName("mtime") val mtime: Long = 0,
+)
+
+// ---- 观看历史(history/cursor, 实测结构) ----
 data class HistoryData(
     @SerializedName("list") val list: List<HistoryItem> = emptyList(),
 )
 
 data class HistoryItem(
-    @SerializedName("aid") val aid: Long = 0,
-    @SerializedName("cid") val cid: Long = 0,
-    @SerializedName("bvid") val bvid: String = "",
     @SerializedName("title") val title: String = "",
     @SerializedName("cover") val cover: String = "",
-    @SerializedName("pic") val pic: String = "",
-    @SerializedName("goto_time") val gotoTime: Long = 0,
-    @SerializedName("total") val total: Long = 0,
-    @SerializedName("read_progress") val readProgress: Int = 0,
-) {
-    val coverUrl: String get() = cover.ifEmpty { pic }
-}
-
-// ---- 收藏 ----
-data class FavFolderListData(
-    @SerializedName("count") val count: Int = 0,
-    @SerializedName("list") val list: List<FavFolder> = emptyList(),
+    @SerializedName("uri") val uri: String = "",
+    @SerializedName("history") val history: HistoryRef = HistoryRef(),
+    @SerializedName("author_name") val authorName: String = "",
+    @SerializedName("author_mid") val authorMid: Long = 0,
+    @SerializedName("view_at") val viewAt: Long = 0,
+    @SerializedName("progress") val progress: Int = 0,
+    @SerializedName("duration") val duration: Long = 0,
+    @SerializedName("videos") val videos: Int = 0,
+    @SerializedName("is_fav") val isFav: Int = 0,
 )
 
+data class HistoryRef(
+    @SerializedName("oid") val oid: Long = 0, // 即aid
+    @SerializedName("cid") val cid: Long = 0,
+    @SerializedName("bvid") val bvid: String = "",
+    @SerializedName("page") val page: Int = 0,
+)
+
+// ---- 收藏 ----
 data class FavFolder(
-    @SerializedName("id") val id: Long = 0,
+    @SerializedName("id") val id: Long = 0, // media_id, 查内容用
+    @SerializedName("fid") val fid: Long = 0,
     @SerializedName("name") val name: String = "",
     @SerializedName("cover") val cover: String = "",
+    @SerializedName("favored") val favored: Boolean = false,
 )
 
 data class FavResourceData(

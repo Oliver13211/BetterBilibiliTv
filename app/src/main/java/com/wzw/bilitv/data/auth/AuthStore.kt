@@ -110,6 +110,10 @@ object AuthStore {
     fun csrf(): String =
         store.values.flatten().firstOrNull { it.name.equals("bili_jct", true) }?.value.orEmpty()
 
+    /** SESSDATA 原值(某些TV端点当access_key用) */
+    fun sessdata(): String =
+        store.values.flatten().firstOrNull { it.name.equals("SESSDATA", true) }?.value.orEmpty()
+
     fun logout() {
         store.clear()
         prefs.edit().remove(KEY_COOKIES).apply()

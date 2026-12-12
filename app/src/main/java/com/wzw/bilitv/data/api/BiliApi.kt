@@ -1,5 +1,7 @@
 package com.wzw.bilitv.data.api
 
+import retrofit2.http.Field
+import retrofit2.http.FormUrlEncoded
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Query
@@ -48,6 +50,7 @@ interface BiliApi {
     /**
      * 点赞/关注状态查询。
      * 注意: 参数名实测必须是 avid/fid/sid —— TV源码里的 aid/follow_mid 服务器返回空body。
+     * 实测cookie鉴权下恒返回false(TV版用access_key), 关注状态改用 web-interface/relation。
      */
     @GET("x/tv/feed/otherStates")
     suspend fun otherStates(
@@ -56,21 +59,27 @@ interface BiliApi {
         @Query("sid") sid: Long = 0,
     ): ApiResponse<OtherStatesData>
 
+    /** 我的关注列表(cookie鉴权可用; 关注状态回填的数据源) */
+    @GET("x/relation/followings")
+    suspend fun followings(
+        @Query("vmid") vmid: Long,
+        @Query("pn") pn: Int = 1,
+        @Query("ps") ps: Int = 50,
+    ): ApiResponse<FollowingsData>
+
     // ---- 个人中心 ----
-    /** 观看历史 */
+    /** 观看历史(实测: 带type参数会-400, 只传ps) */
     @GET("x/web-interface/history/cursor")
     suspend fun history(
         @Query("ps") ps: Int = 20,
-        @Query("type") type: Int = 0,
     ): ApiResponse<HistoryData>
 
-    /** 收藏文件夹列表(up_id=自己的mid) */
-    @GET("x/v3/fav/folder/created/list")
+    /** 收藏文件夹列表(TV端点认cookie鉴权; v3/created/list实测-400已废) */
+    @GET("x/tv/favorites/folders")
     suspend fun favFolders(
-        @Query("up_id") upId: Long,
         @Query("pn") pn: Int = 1,
         @Query("ps") ps: Int = 20,
-    ): ApiResponse<FavFolderListData>
+    ): ApiResponse<List<FavFolder>>
 
     /** 收藏文件夹内容 */
     @GET("x/v3/fav/resource/list")
@@ -107,15 +116,16 @@ interface BiliApi {
         @Query("csrf") csrf: String,
     ): ApiResponse<com.google.gson.JsonElement>
 
-    /** 加入收藏(media_id=文件夹id) */
-    @POST("x/v3/fav/add/update")
-    suspend fun favAdd(
-        @Query("aid") aid: Long,
-        @Query("media_id") mediaId: Long,
-        @Query("add_media") addMedia: Int,
-        @Query("title") title: String,
-        @Query("tag_name") tagName: String,
-        @Query("csrf") csrf: String,
+    /** 加入收藏(TV端点, 认cookie; v3/add/update已死返回HTML。fid=文件夹fid非id) */
+    @FormUrlEncoded
+    @POST("x/tv/favorites/act")
+    suspend fun favAddTv(
+        @Field("action") action: Int, // 1=收藏 2=取消
+        @Field("aid") aid: Long,
+        @Field("otype") otype: Int, // 1=视频
+        @Field("fid") fid: Long,
+        @Field("csrf") csrf: String,
+        @Field("resource_from") resourceFrom: String = "fav.tv.detail",
     ): ApiResponse<com.google.gson.JsonElement>
 }
 

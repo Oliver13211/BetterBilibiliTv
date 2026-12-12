@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wzw.bilitv.data.api.ApiClient
 import com.wzw.bilitv.data.api.ApiResponse
+import com.wzw.bilitv.data.api.FollowingCache
 import com.wzw.bilitv.data.api.ViewInfo
 import com.wzw.bilitv.data.auth.AuthStore
 import com.wzw.bilitv.data.player.Quality
@@ -62,13 +63,14 @@ fun DetailScreen(
     LaunchedEffect(aid) {
         val v = runCatching { ApiClient.api.view(aid).data }.getOrNull()
         info = v
-        // 互动状态回填(需登录态)
+        // 关注状态回填: followings列表(cookie鉴权可用)。
+        // otherStates(TV档)不认SESSDATA cookie恒false, 弃用。
         val mid = v?.owner?.mid ?: 0L
         if (mid != 0L && AuthStore.csrf().isNotEmpty()) {
-            val st = runCatching { ApiClient.api.otherStates(aid, mid).data }.getOrNull()
-            liked = st?.hasLike
-            followed = st?.hasFollow
+            val myMid = runCatching { ApiClient.api.nav().data?.mid }.getOrNull() ?: 0L
+            followed = FollowingCache.isFollowing(myMid, mid)
         }
+        // 点赞状态: 无认cookie的端点, 乐观UI(会话内有效)
     }
 
     LaunchedEffect(actionMsg) {
@@ -139,26 +141,28 @@ fun DetailScreen(
                         actionMsg = "请先登录"
                         return@launch
                     }
-                    val folders = runCatching { ApiClient.api.favFolders(nav.mid).data?.list }
-                        .getOrNull()
+                    val folders = runCatching { ApiClient.api.favFolders() }
+                        .getOrNull()?.data
                     val folder = folders?.firstOrNull()
                     if (folder == null) {
                         actionMsg = "未找到收藏夹, 请先在手机B站创建"
                         return@launch
                     }
-                    report(
-                        runCatching {
-                            ApiClient.api.favAdd(
-                                aid = aid,
-                                mediaId = folder.id,
-                                addMedia = 1,
-                                title = v?.title ?: "",
-                                tagName = "",
-                                csrf = AuthStore.csrf(),
-                            )
-                        }.getOrNull(),
-                        "已收藏到「${folder.name}」",
-                    )
+                    val resp = runCatching {
+                        ApiClient.api.favAddTv(
+                            action = 1,
+                            aid = aid,
+                            otype = 1,
+                            fid = folder.fid,
+                            csrf = AuthStore.csrf(),
+                        )
+                    }.getOrNull()
+                    when (resp?.code) {
+                        0 -> actionMsg = "已收藏到「${folder.name}」"
+                        // TV档写端点需access_key(TV登录令牌), web扫码登录拿不到
+                        -400 -> actionMsg = "TV端收藏写入需TV令牌, 暂可在手机端收藏后在此查看"
+                        else -> report(resp, "")
+                    }
                 }
             }) { Text("收藏") }
 
@@ -175,6 +179,7 @@ fun DetailScreen(
                     }.getOrNull()
                     if (resp?.code == 0) {
                         followed = target == 1
+                        FollowingCache.invalidate()
                         actionMsg = if (target == 1) "已关注" else "已取消关注"
                     } else {
                         report(resp, "")

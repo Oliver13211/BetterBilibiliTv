@@ -40,6 +40,7 @@ import com.wzw.bilitv.data.api.ApiClient
 import com.wzw.bilitv.data.api.FavFolder
 import com.wzw.bilitv.data.api.FavResource
 import com.wzw.bilitv.data.api.HistoryItem
+import com.wzw.bilitv.data.auth.AuthStore
 
 /** 个人中心: 观看历史 / 我的收藏(文件夹->内容) */
 @Composable
@@ -61,17 +62,17 @@ fun MineScreen(
             loggedIn = true
             history = runCatching { ApiClient.api.history(20).data?.list }
                 .getOrNull().orEmpty()
-            folders = runCatching { ApiClient.api.favFolders(nav.mid).data?.list }
-                .getOrNull().orEmpty()
+            folders = runCatching { ApiClient.api.favFolders().data }.getOrNull().orEmpty()
         } else {
             loggedIn = false
         }
         loading = false
     }
 
-    LaunchedEffect(openFolder?.id) {
+    // 实测: resource/list 的 media_id 要用文件夹的 fid(不是id), 两接口间id/fid互换
+    LaunchedEffect(openFolder?.fid) {
         val f = openFolder ?: return@LaunchedEffect
-        resources = runCatching { ApiClient.api.favResources(f.id).data?.medias }
+        resources = runCatching { ApiClient.api.favResources(f.fid).data?.medias }
             .getOrNull().orEmpty()
     }
 
@@ -128,8 +129,8 @@ fun MineScreen(
                     contentPadding = PaddingValues(top = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(history, key = { it.bvid.ifEmpty { it.aid.toString() } }) { h ->
-                        HistoryRow(h, onClick = { onOpenDetail(h.aid) })
+                    items(history, key = { it.history.bvid.ifEmpty { it.history.oid.toString() } }) { h ->
+                        HistoryRow(h, onClick = { onOpenDetail(h.history.oid) })
                     }
                 }
 
@@ -178,16 +179,19 @@ fun MineScreen(
 @Composable
 private fun HistoryRow(h: HistoryItem, onClick: () -> Unit) {
     ListRow(
-        coverUrl = h.coverUrl.takeIf { it.isNotEmpty() }?.let {
+        coverUrl = h.cover.takeIf { it.isNotEmpty() }?.let {
             if (it.startsWith("//")) "https:$it" else it
         },
         title = h.title,
         subtitle = buildString {
-            if (h.total > 0) append("进度 ${h.readProgress}%")
-            if (h.gotoTime > 0) {
+            if (h.progress > 0) append("进度 ${h.progress}%")
+            if (h.videos > 1) {
                 if (isNotEmpty()) append(" · ")
-                val sec = h.gotoTime / 1000
-                append("看到 ${sec / 60}:${(sec % 60).toString().padStart(2, '0')}")
+                append("${h.videos}P")
+            }
+            if (h.authorName.isNotEmpty()) {
+                if (isNotEmpty()) append(" · ")
+                append(h.authorName)
             }
         }.ifEmpty { "点击继续观看" },
         onClick = onClick,

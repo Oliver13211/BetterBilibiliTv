@@ -34,13 +34,13 @@
 - 播放页菜单可开关
 
 ### 个人中心
-- 观看历史（含进度）
-- 我的收藏（文件夹 → 内容两级）
+- 观看历史（含进度，**账号级跨设备**——手机上看过的也在）
+- 我的收藏（文件夹 → 内容两级浏览）
 
 ### 视频详情
 - 信息 + 清晰度选择 + **多P选集**（点P直接播）
 - 互动：**点赞 / 收藏 / 关注 / 投币**
-- **点赞/关注状态回填**（otherStates 接口，注意参数名实测是 avid/fid/sid）
+- **关注状态回填**（followings 列表查 membership，带缓存）
 
 ### 登录
 - passport 扫码登录（二维码离线渲染），SESSDATA/bili_jct **加密存储**（EncryptedSharedPreferences + Keystore，旧明文自动迁移）
@@ -78,11 +78,25 @@ gradle :app:assembleDebug
 - 客户端只负责：按 API 规则请求、展示服务器下发的内容
 - 不做：官方 App 重签名/反篡改拆除、权益校验绕过、握手上下文伪造
 
-## 已知限制
+## 已知限制（均为B站接口实测结论）
 
-- 收藏状态不回填（点赞/关注已回填）
+- **收藏写入**：`tv/favorites/act` 需 TV 档 access_key（web 扫码登录拿不到，SESSDATA 塞进去报 -101）。收藏可浏览（文件夹+内容），写入暂需手机端。点赞/关注/投币均正常。
+- **点赞状态回填**：无认 cookie 的端点（otherStates 恒 false），仅会话内乐观 UI。关注状态已用 followings 回填。
 - 弹幕不支持底部/顶部模式（全部滚动渲染）
 - cookie 加密依赖设备 Keystore（异常设备自动降级明文并告警）
+
+## 接口实测备忘（踩过的坑）
+
+| 接口 | 结论 |
+|---|---|
+| `history/cursor` | 带 `type` 参数反而 -400，只传 `ps` |
+| `fav/folder/created/list` (v3) | 已废（-400），改用 `tv/favorites/folders`（认 cookie） |
+| `fav/resource/list` | `media_id` 要传文件夹的 **fid**（不是 id，两接口间 id/fid 互换） |
+| `tv/favorites/act` | 写操作硬要 access_key，cookie/csrf 都不行 |
+| `tv/feed/otherStates` | 不认 cookie（恒 false），关注状态改用 `relation/followings` |
+| `comment.bilibili.com/{cid}.xml` | 返回**裸 DEFLATE**（无 zlib 头）且无视 identity，OkHttp 透明解压只认 gzip，须手动解 |
+| `search/type` 等 | 需 buvid + WBI 签名；WBI 只签 `api.bilibili.com`（签 comment 子域会返回异常内容） |
+| CDN 段请求 | 无 `Referer` 头会被静默挂起（不是 403） |
 
 ## License
 
