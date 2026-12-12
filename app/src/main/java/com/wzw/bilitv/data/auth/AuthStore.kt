@@ -2,15 +2,21 @@ package com.wzw.bilitv.data.auth
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import okhttp3.Cookie
 import okhttp3.HttpUrl
 
 /**
  * 会话cookie仓库(SESSDATA等)。
- * 持久化到 SharedPreferences(明文, 个人设备脚手架可接受; 二期可换 EncryptedSharedPreferences)。
+ * 加密存储: EncryptedSharedPreferences (Android Keystore AES256-GCM)。
+ * Keystore异常的设备自动降级明文并告警; 旧版明文数据自动迁移并清除。
  */
 object AuthStore {
-    private const val PREFS = "bili_auth"
+    private const val TAG = "BiliTV-AUTH"
+    private const val PREFS = "bili_auth_enc"
+    private const val OLD_PREFS = "bili_auth"
     private const val KEY_COOKIES = "cookies"
 
     // key = 下发cookie时的host, 仅用于组织; 匹配按域名后缀
@@ -18,8 +24,41 @@ object AuthStore {
     private lateinit var prefs: SharedPreferences
 
     fun init(app: Context) {
-        prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs = createEncryptedPrefs(app)
+        migrateLegacyIfNeeded(app)
         restore()
+    }
+
+    private fun createEncryptedPrefs(app: Context): SharedPreferences {
+        return try {
+            val masterKey = MasterKey.Builder(app)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build()
+            EncryptedSharedPreferences.create(
+                app,
+                PREFS,
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+            )
+        } catch (t: Throwable) {
+            Log.w(TAG, "EncryptedSharedPreferences 不可用, 降级明文: ${t.message}")
+            app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        }
+    }
+
+    /** 旧版明文 bili_auth -> 加密存储, 迁移后清除明文 */
+    private fun migrateLegacyIfNeeded(app: Context) {
+        try {
+            val old = app.getSharedPreferences(OLD_PREFS, Context.MODE_PRIVATE)
+            val legacy = old.getString(KEY_COOKIES, null)
+            if (!legacy.isNullOrBlank() && prefs.getString(KEY_COOKIES, null).isNullOrBlank()) {
+                prefs.edit().putString(KEY_COOKIES, legacy).apply()
+                Log.i(TAG, "旧明文cookie已迁移至加密存储")
+            }
+            old.edit().clear().apply()
+        } catch (_: Throwable) {
+        }
     }
 
     private fun restore() {
@@ -70,9 +109,6 @@ object AuthStore {
     /** 写操作接口需要的 csrf token (bili_jct cookie) */
     fun csrf(): String =
         store.values.flatten().firstOrNull { it.name.equals("bili_jct", true) }?.value.orEmpty()
-
-    val isLoggedIn: Boolean
-        get() = store.values.flatten().any { it.name.equals("SESSDATA", true) }
 
     fun logout() {
         store.clear()

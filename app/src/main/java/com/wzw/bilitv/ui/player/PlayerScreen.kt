@@ -50,8 +50,11 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
+import com.wzw.bilitv.data.danmaku.DanmakuItem
+import com.wzw.bilitv.data.danmaku.DanmakuRepo
 import com.wzw.bilitv.data.player.PlayerRepo
 import com.wzw.bilitv.data.player.Quality
+import com.wzw.bilitv.ui.components.DanmakuLayer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -75,6 +78,13 @@ fun PlayerScreen(
     var statusMsg by remember { mutableStateOf<String?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     var currentQn by remember { mutableStateOf(qn) }
+    var danmaku by remember { mutableStateOf<List<DanmakuItem>>(emptyList()) }
+    var danmakuOn by remember { mutableStateOf(true) }
+
+    // 弹幕拉取(按cid)
+    LaunchedEffect(cid) {
+        danmaku = DanmakuRepo.fetch(cid)
+    }
 
     BackHandler(enabled = menuOpen) { menuOpen = false }
 
@@ -129,6 +139,14 @@ fun PlayerScreen(
                 }
             },
             update = { it.player = player },
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        // 弹幕层(盖在视频上, UI控件之下)
+        DanmakuLayer(
+            player = player,
+            danmaku = danmaku,
+            enabled = danmakuOn,
             modifier = Modifier.fillMaxSize(),
         )
 
@@ -195,6 +213,8 @@ fun PlayerScreen(
                     player.seekTo((player.currentPosition + ms).coerceAtLeast(0))
                     statusMsg = if (ms > 0) "快进 ${ms / 1000}秒" else "快退 ${-ms / 1000}秒"
                 },
+                danmakuOn = danmakuOn,
+                onDanmakuToggle = { danmakuOn = !danmakuOn },
                 onClose = { menuOpen = false },
             )
         }
@@ -206,6 +226,8 @@ private fun PlayerMenu(
     currentQn: Int,
     onQn: (Int) -> Unit,
     onSeek: (Long) -> Unit,
+    danmakuOn: Boolean,
+    onDanmakuToggle: () -> Unit,
     onClose: () -> Unit,
 ) {
     val firstItemFocus = remember { FocusRequester() }
@@ -273,6 +295,11 @@ private fun PlayerMenu(
                     Button(onClick = { onSeek(60_000) }, modifier = Modifier.weight(1f)) {
                         Text("快进1分")
                     }
+                }
+
+                Text("弹幕", style = MaterialTheme.typography.titleSmall)
+                OutlinedButton(onClick = onDanmakuToggle, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (danmakuOn) "弹幕: 开 (点击关闭)" else "弹幕: 关 (点击开启)")
                 }
 
                 OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {

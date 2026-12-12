@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,6 +54,7 @@ fun SearchScreen(
     var results by remember { mutableStateOf<List<SearchVideo>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
     var showPhoneInput by remember { mutableStateOf(false) }
+    val softwareKb = LocalSoftwareKeyboardController.current
 
     // 实时预览: 每个字符变化重启防抖, 停手300ms后搜索
     LaunchedEffect(keyword) {
@@ -94,7 +96,12 @@ fun SearchScreen(
                 onValueChange = { keyword = it },
                 label = { Text("搜索视频") },
                 singleLine = true,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .onFocusChanged { focusState ->
+                        // 聚焦即呼起系统键盘(TV原生输入法)
+                        if (focusState.isFocused) softwareKb?.show()
+                    },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             )
             OutlinedButton(onClick = { showPhoneInput = true }) {

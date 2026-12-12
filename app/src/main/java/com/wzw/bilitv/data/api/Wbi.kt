@@ -81,10 +81,11 @@ class WbiInterceptor : Interceptor {
         val skip = path.contains("/nav") ||
             path.contains("/playurl") ||
             path.contains("/passport-login")
-        if (!url.host.endsWith("bilibili.com") || skip) {
-            return chain.proceed(req)
-        }
         return try {
+            // 只签 api.bilibili.com: comment.bilibili.com(弹幕XML)等子域带签名参数会返回异常内容
+            if (url.host != "api.bilibili.com" || skip) {
+                return chain.proceed(req)
+            }
             val key = Wbi.getKey {
                 val r = Request.Builder()
                     .url("https://api.bilibili.com/x/web-interface/nav")

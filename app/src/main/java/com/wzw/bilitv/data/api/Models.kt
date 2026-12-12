@@ -120,6 +120,12 @@ data class SpiData(
     @SerializedName("b_4") val b4: String = "",
 )
 
+// ---- 互动状态(otherStates) ----
+data class OtherStatesData(
+    @SerializedName("has_like") val hasLike: Boolean = false,
+    @SerializedName("has_follow") val hasFollow: Boolean = false,
+)
+
 // ---- 观看历史 ----
 data class HistoryData(
     @SerializedName("list") val list: List<HistoryItem> = emptyList(),

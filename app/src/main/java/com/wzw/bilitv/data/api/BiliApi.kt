@@ -45,6 +45,17 @@ interface BiliApi {
     @GET("x/frontend/finger/spi")
     suspend fun spi(): ApiResponse<SpiData>
 
+    /**
+     * 点赞/关注状态查询。
+     * 注意: 参数名实测必须是 avid/fid/sid —— TV源码里的 aid/follow_mid 服务器返回空body。
+     */
+    @GET("x/tv/feed/otherStates")
+    suspend fun otherStates(
+        @Query("avid") aid: Long,
+        @Query("fid") followMid: Long,
+        @Query("sid") sid: Long = 0,
+    ): ApiResponse<OtherStatesData>
+
     // ---- 个人中心 ----
     /** 观看历史 */
     @GET("x/web-interface/history/cursor")
