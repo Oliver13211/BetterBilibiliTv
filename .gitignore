@@ -1,0 +1,14 @@
+# Gradle
+.gradle/
+.kotlin/
+build/
+local.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# 签名材料(绝不入库)
+*.jks
+*.keystore

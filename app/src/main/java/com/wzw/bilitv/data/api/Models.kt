@@ -1,0 +1,164 @@
+package com.wzw.bilitv.data.api
+
+import com.google.gson.annotations.SerializedName
+
+data class ApiResponse<T>(
+    val code: Int,
+    val message: String,
+    val data: T? = null,
+)
+
+// ---- 搜索 ----
+data class SearchData(val result: List<SearchVideo> = emptyList())
+
+data class SearchVideo(
+    @SerializedName("id") val aid: Long? = null,
+    @SerializedName("mid") val mid: Long = 0,
+    @SerializedName("author") val author: String = "",
+    @SerializedName("title") val titleHtml: String = "",
+    @SerializedName("play") val play: String = "",
+)
+
+// ---- 视频详情 ----
+data class ViewInfo(
+    @SerializedName("aid") val aid: Long = 0,
+    @SerializedName("cid") val cid: Long = 0,
+    @SerializedName("title") val title: String = "",
+    @SerializedName("desc") val desc: String = "",
+    @SerializedName("owner") val owner: Owner = Owner(),
+    @SerializedName("stat") val stat: Stat = Stat(),
+    @SerializedName("pages") val pages: List<Page> = emptyList(),
+)
+
+data class Owner(@SerializedName("name") val name: String = "", @SerializedName("mid") val mid: Long = 0)
+data class Stat(@SerializedName("view") val view: Long = 0)
+data class Page(
+    @SerializedName("cid") val cid: Long = 0,
+    @SerializedName("part") val part: String = "",
+)
+
+// ---- playurl ----
+data class PlayurlData(
+    @SerializedName("quality") val quality: Int = 0,
+    @SerializedName("accept_quality") val acceptQuality: List<Int> = emptyList(),
+    @SerializedName("durl") val durl: List<Durl> = emptyList(),
+    @SerializedName("dash") val dash: Dash? = null,
+)
+
+data class Durl(
+    @SerializedName("url") val url: String = "",
+    @SerializedName("size") val size: Long = 0,
+)
+
+data class Dash(
+    @SerializedName("video") val video: List<DashStream> = emptyList(),
+    @SerializedName("audio") val audio: List<DashStream> = emptyList(),
+)
+
+data class DashStream(
+    @SerializedName("id") val id: Int = 0,
+    @SerializedName("baseUrl") val baseUrl: String = "",
+    @SerializedName("bandwidth") val bandwidth: Long = 0,
+    @SerializedName("codecs") val codecs: String = "",
+    @SerializedName("width") val width: Int = 0,
+    @SerializedName("height") val height: Int = 0,
+)
+
+// ---- 扫码登录 ----
+data class QrGenerate(
+    @SerializedName("url") val url: String = "",
+    @SerializedName("qrcode_key") val qrcodeKey: String = "",
+)
+
+/**
+ * poll 响应是双层结构: 外层 code 恒为 0(OK), 真实状态在 data.code:
+ * 0=确认登录 86090=已扫码待确认 86101=未扫码 86038=二维码失效
+ */
+data class QrPoll(
+    @SerializedName("code") val code: Int = 0,
+    @SerializedName("message") val message: String = "",
+    @SerializedName("data") val data: QrPollData? = null,
+)
+
+data class QrPollData(
+    @SerializedName("url") val url: String = "",
+    @SerializedName("refresh_token") val refreshToken: String = "",
+    @SerializedName("timestamp") val timestamp: Long = 0,
+    @SerializedName("code") val code: Int = 0,
+    @SerializedName("message") val message: String = "",
+)
+
+// ---- 用户信息(nav) ----
+data class NavData(
+    @SerializedName("isLogin") val isLogin: Boolean = false,
+    @SerializedName("mid") val mid: Long = 0,
+    @SerializedName("uname") val uname: String = "",
+    @SerializedName("vipStatus") val vipStatus: Int = 0, // 0无 1月度 2年度 3十年
+)
+
+// ---- 首页热门流 ----
+data class PopularData(
+    @SerializedName("list") val list: List<VideoCard> = emptyList(),
+)
+
+data class VideoCard(
+    @SerializedName("aid") val aid: Long = 0,
+    @SerializedName("cid") val cid: Long = 0,
+    @SerializedName("tname") val tname: String = "",
+    @SerializedName("title") val title: String = "",
+    @SerializedName("pic") val pic: String = "",
+    @SerializedName("owner") val owner: VideoOwner = VideoOwner(),
+    @SerializedName("stat") val stat: VideoStat = VideoStat(),
+)
+
+data class VideoOwner(@SerializedName("name") val name: String = "")
+data class VideoStat(@SerializedName("view") val view: Long = 0)
+
+// ---- 设备指纹(spi) ----
+data class SpiData(
+    @SerializedName("b_3") val b3: String = "",
+    @SerializedName("b_4") val b4: String = "",
+)
+
+// ---- 观看历史 ----
+data class HistoryData(
+    @SerializedName("list") val list: List<HistoryItem> = emptyList(),
+)
+
+data class HistoryItem(
+    @SerializedName("aid") val aid: Long = 0,
+    @SerializedName("cid") val cid: Long = 0,
+    @SerializedName("bvid") val bvid: String = "",
+    @SerializedName("title") val title: String = "",
+    @SerializedName("cover") val cover: String = "",
+    @SerializedName("pic") val pic: String = "",
+    @SerializedName("goto_time") val gotoTime: Long = 0,
+    @SerializedName("total") val total: Long = 0,
+    @SerializedName("read_progress") val readProgress: Int = 0,
+) {
+    val coverUrl: String get() = cover.ifEmpty { pic }
+}
+
+// ---- 收藏 ----
+data class FavFolderListData(
+    @SerializedName("count") val count: Int = 0,
+    @SerializedName("list") val list: List<FavFolder> = emptyList(),
+)
+
+data class FavFolder(
+    @SerializedName("id") val id: Long = 0,
+    @SerializedName("name") val name: String = "",
+    @SerializedName("cover") val cover: String = "",
+)
+
+data class FavResourceData(
+    @SerializedName("medias") val medias: List<FavResource> = emptyList(),
+)
+
+data class FavResource(
+    @SerializedName("id") val id: Long = 0, // 视频=aid
+    @SerializedName("type") val type: Int = 0, // 2=视频
+    @SerializedName("title") val title: String = "",
+    @SerializedName("cover") val cover: String = "",
+    @SerializedName("intro") val intro: String = "",
+)

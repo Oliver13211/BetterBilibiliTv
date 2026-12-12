@@ -1,0 +1,6 @@
+<resources>
+    <!-- Compose 自绘UI, 平台主题只作窗口底色/状态栏占位 -->
+    <style name="Theme.BiliTv" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>
