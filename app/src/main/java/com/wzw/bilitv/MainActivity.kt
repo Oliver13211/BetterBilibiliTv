@@ -21,9 +21,12 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * 遥控器按键 Activity 级拦截:
-     * PlayerView 持有焦点时 Compose 的 onPreviewKeyEvent 收不到按键,
-     * 故 MENU(设置菜单) 与 上/下(快速切换视频) 在此截获并经 KeyBus 转发。
+     * 遥控器按键 Activity 级拦截(复刻云视听小电视):
+     * - MENU: 设置面板
+     * - OK/确认: 暂停/恢复
+     * - 左/右: 快退/快进; 上/下: 切换视频
+     * PlayerView 持有焦点时 Compose 的 onPreviewKeyEvent 收不到按键, 必须在此截获。
+     * 菜单打开时方向键/OK 归菜单焦点导航, 不拦截。
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
@@ -31,6 +34,19 @@ class MainActivity : ComponentActivity() {
                 KeyEvent.KEYCODE_MENU -> {
                     KeyBus.menuTick++
                     return true
+                }
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+                    if (!KeyBus.menuOpen) {
+                        KeyBus.okTick++
+                        return true
+                    }
+                }
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    if (!KeyBus.menuOpen) {
+                        KeyBus.seekDir = if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) 1 else -1
+                        KeyBus.seekTick++
+                        return true
+                    }
                 }
                 KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
                     if (!KeyBus.menuOpen) {

@@ -1,5 +1,6 @@
 package com.wzw.bilitv.ui.mine
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,18 +9,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,16 +40,20 @@ import com.wzw.bilitv.data.api.BiliUrls
 import com.wzw.bilitv.data.api.FavFolder
 import com.wzw.bilitv.data.api.FavResource
 import com.wzw.bilitv.data.api.HistoryItem
-import com.wzw.bilitv.data.auth.AuthStore
+import com.wzw.bilitv.data.api.NavData
+import com.wzw.bilitv.ui.components.BiliPalette
+import com.wzw.bilitv.ui.components.tvFocus
 
-/** 个人中心: 观看历史 / 我的收藏(文件夹->内容) */
+/**
+ * 个人中心(平铺式): 头像/昵称/会员标 + 观看历史 + 我的收藏 一屏直出,
+ * 不藏二级tab; 收藏夹点开为内容列表(下钻)。
+ */
 @Composable
 fun MineScreen(
     onBack: () -> Unit,
     onOpenDetail: (Long) -> Unit,
 ) {
-    var tab by remember { mutableStateOf(0) } // 0=历史 1=收藏
-    var loggedIn by remember { mutableStateOf<Boolean?>(null) }
+    var navInfo by remember { mutableStateOf<NavData?>(null) }
     var loading by remember { mutableStateOf(true) }
     var history by remember { mutableStateOf<List<HistoryItem>>(emptyList()) }
     var folders by remember { mutableStateOf<List<FavFolder>>(emptyList()) }
@@ -59,13 +62,11 @@ fun MineScreen(
 
     LaunchedEffect(Unit) {
         val nav = runCatching { ApiClient.api.nav().data }.getOrNull()
+        navInfo = nav
         if (nav?.isLogin == true) {
-            loggedIn = true
             history = runCatching { ApiClient.api.history(20).data?.list }
                 .getOrNull().orEmpty()
             folders = runCatching { ApiClient.api.favFolders().data }.getOrNull().orEmpty()
-        } else {
-            loggedIn = false
         }
         loading = false
     }
@@ -77,143 +78,138 @@ fun MineScreen(
             .getOrNull().orEmpty()
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             IconButton(onClick = {
                 if (openFolder != null) openFolder = null else onBack()
             }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
             }
-            Text(
-                text = when {
-                    openFolder != null -> "收藏: ${openFolder?.name}"
-                    tab == 0 -> "个人中心 · 历史"
-                    else -> "个人中心 · 收藏"
-                },
-                style = MaterialTheme.typography.headlineSmall,
-            )
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            Button(
-                onClick = { tab = 0; openFolder = null },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (tab == 0) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = if (tab == 0) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSurface,
-                ),
-            ) { Text("观看历史") }
-            Button(
-                onClick = { tab = 1; openFolder = null },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (tab == 1) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = if (tab == 1) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSurface,
-                ),
-            ) { Text("我的收藏") }
-        }
-
-        when (loggedIn) {
-            null -> if (loading) {
-                CircularProgressIndicator(modifier = Modifier.padding(24.dp))
+            if (loading) {
+                CircularProgressIndicator(modifier = Modifier.size(28.dp))
+            } else if (navInfo?.isLogin != true) {
+                Text(
+                    "未登录 — 回首页点「登录」扫码",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = BiliPalette.TextSec,
+                )
+            } else {
+                // 头像 + 昵称 + 会员标
+                AsyncImage(
+                    model = BiliUrls.img(navInfo?.face),
+                    contentDescription = navInfo?.uname,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(CircleShape),
+                )
+                Column {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            navInfo?.uname.orEmpty(),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = BiliPalette.TextPri,
+                        )
+                        if ((navInfo?.vipStatus ?: 0) > 0) {
+                            Surface(
+                                color = BiliPalette.AccentDim,
+                                shape = RoundedCornerShape(6.dp),
+                            ) {
+                                Text(
+                                    "大会员",
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color.White,
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        "历史 ${history.size} 条 · 收藏夹 ${folders.size} 个",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BiliPalette.TextSec,
+                    )
+                }
             }
-            false -> Text(
-                "未登录 — 请回首页点击「登录」扫码",
-                modifier = Modifier.padding(top = 24.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            true -> when {
-                tab == 0 -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(history, key = { it.history.bvid.ifEmpty { it.history.oid.toString() } }) { h ->
-                        HistoryRow(h, onClick = { onOpenDetail(h.history.oid) })
-                    }
-                }
+        }
 
-                openFolder == null -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(folders, key = { it.id }) { f ->
-                        FolderRow(f, onClick = { openFolder = f })
-                    }
-                    if (folders.isEmpty()) {
-                        item {
-                            Text(
-                                "暂无收藏文件夹(或接口需登录态)",
-                                modifier = Modifier.padding(top = 16.dp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+        if (navInfo?.isLogin == true) {
+            if (openFolder == null) {
+                SectionTitle("观看历史")
+                history.forEach { h ->
+                    ListRow(
+                        coverUrl = BiliUrls.img(h.cover),
+                        title = h.title,
+                        subtitle = buildString {
+                            if (h.progress > 0) append("进度 ${h.progress}%")
+                            if (h.videos > 1) {
+                                if (isNotEmpty()) append(" · ")
+                                append("${h.videos}P")
+                            }
+                            if (h.authorName.isNotEmpty()) {
+                                if (isNotEmpty()) append(" · ")
+                                append(h.authorName)
+                            }
+                        }.ifEmpty { "点击继续观看" },
+                        onClick = { onOpenDetail(h.history.oid) },
+                    )
                 }
+                if (history.isEmpty()) EmptyHint("暂无观看历史")
 
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(resources, key = { it.id }) { r ->
-                        ResourceRow(r, onClick = { onOpenDetail(r.id) })
-                    }
-                    if (resources.isEmpty()) {
-                        item {
-                            Text(
-                                "文件夹为空",
-                                modifier = Modifier.padding(top = 16.dp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                SectionTitle("我的收藏")
+                folders.forEach { f ->
+                    ListRow(
+                        coverUrl = BiliUrls.img(f.cover),
+                        title = f.name,
+                        subtitle = "打开文件夹",
+                        onClick = { openFolder = f },
+                    )
                 }
+                if (folders.isEmpty()) EmptyHint("暂无收藏文件夹")
+            } else {
+                SectionTitle("收藏: ${openFolder?.name}")
+                resources.forEach { r ->
+                    ListRow(
+                        coverUrl = BiliUrls.img(r.cover),
+                        title = r.title,
+                        subtitle = r.intro.take(40),
+                        onClick = { onOpenDetail(r.id) },
+                    )
+                }
+                if (resources.isEmpty()) EmptyHint("文件夹为空")
             }
         }
     }
 }
 
 @Composable
-private fun HistoryRow(h: HistoryItem, onClick: () -> Unit) {
-    ListRow(
-        coverUrl = BiliUrls.img(h.cover),
-        title = h.title,
-        subtitle = buildString {
-            if (h.progress > 0) append("进度 ${h.progress}%")
-            if (h.videos > 1) {
-                if (isNotEmpty()) append(" · ")
-                append("${h.videos}P")
-            }
-            if (h.authorName.isNotEmpty()) {
-                if (isNotEmpty()) append(" · ")
-                append(h.authorName)
-            }
-        }.ifEmpty { "点击继续观看" },
-        onClick = onClick,
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
+        style = MaterialTheme.typography.titleMedium,
+        color = BiliPalette.TextPri,
     )
 }
 
 @Composable
-private fun FolderRow(f: FavFolder, onClick: () -> Unit) {
-    ListRow(
-        coverUrl = BiliUrls.img(f.cover),
-        title = f.name,
-        subtitle = "打开文件夹",
-        onClick = onClick,
-    )
-}
-
-@Composable
-private fun ResourceRow(r: FavResource, onClick: () -> Unit) {
-    ListRow(
-        coverUrl = BiliUrls.img(r.cover),
-        title = r.title,
-        subtitle = r.intro.take(40),
-        onClick = onClick,
+private fun EmptyHint(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(vertical = 8.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = BiliPalette.TextSec,
     )
 }
 
@@ -226,8 +222,11 @@ private fun ListRow(
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .tvFocus(),
+        color = BiliPalette.Surface,
         shape = RoundedCornerShape(10.dp),
     ) {
         Row(
@@ -247,6 +246,7 @@ private fun ListRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium,
+                    color = BiliPalette.TextPri,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -254,7 +254,7 @@ private fun ListRow(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = BiliPalette.TextSec,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

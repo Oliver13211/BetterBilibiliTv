@@ -10,12 +10,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 
-// B站品牌粉 + TV暗色优先
+// B站品牌粉 + TV暗色优先(与 BiliPalette 统一取色)
 private val BiliPink = Color(0xFFFB7299)
 private val BiliBlue = Color(0xFF23ADE5)
-private val TvBg = Color(0xFF121212)
-private val TvSurface = Color(0xFF1E1E1E)
-private val TvSurfaceHigh = Color(0xFF2A2A2A)
+private val TvBg = Color(0xFF101214)
+private val TvSurface = Color(0xFF1A1D21)
+private val TvSurfaceHigh = Color(0xFF262A2F)
+private val TvTextPri = Color(0xFFE8EAED)
+private val TvTextSec = Color(0xFF9AA0A6)
 
 private val DarkScheme: ColorScheme = darkColorScheme(
     primary = BiliPink,
@@ -25,11 +27,11 @@ private val DarkScheme: ColorScheme = darkColorScheme(
     secondary = BiliBlue,
     onSecondary = Color.Black,
     background = TvBg,
-    onBackground = Color(0xFFE6E6E6),
+    onBackground = TvTextPri,
     surface = TvSurface,
-    onSurface = Color(0xFFE6E6E6),
+    onSurface = TvTextPri,
     surfaceVariant = TvSurfaceHigh,
-    onSurfaceVariant = Color(0xFFBFBFBF),
+    onSurfaceVariant = TvTextSec,
     outline = Color(0xFF5C5C5C),
 )
 

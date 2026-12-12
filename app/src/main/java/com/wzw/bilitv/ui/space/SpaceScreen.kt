@@ -37,6 +37,7 @@ import com.wzw.bilitv.data.api.ApiClient
 import com.wzw.bilitv.data.api.BiliUrls
 import com.wzw.bilitv.data.api.SpaceVideo
 import com.wzw.bilitv.data.api.UpCard
+import com.wzw.bilitv.ui.components.tvFocus
 
 /**
  * UP主页: 卡片信息(头像/昵称/签名) + 投稿列表。
@@ -164,7 +165,9 @@ private fun SpaceVideoRow(v: SpaceVideo, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(vertical = 4.dp)
             .clip(RoundedCornerShape(10.dp))
+            .tvFocus()
             .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,

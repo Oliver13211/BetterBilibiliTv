@@ -50,16 +50,18 @@ import com.wzw.bilitv.data.feed.FeedCache
 import com.wzw.bilitv.data.player.KeyBus
 import com.wzw.bilitv.data.player.PlayerRepo
 import com.wzw.bilitv.data.player.Quality
+import com.wzw.bilitv.ui.components.BiliPalette
 import com.wzw.bilitv.ui.components.DanmakuLayer
+import com.wzw.bilitv.ui.components.tvFocus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * 播放页(云视听小电视风格):
- * - 视频画面上无常驻按钮; 菜单键(KEYCODE_MENU)呼出右侧半透明设置面板
- * - 清晰度切换(保留进度) / 弹幕开关 / 快进快退
- * - 快速切换视频: 播放中按 上/下 键直接切到播放列表(首页feed)上一个/下一个
- * 无菜单键的遥控器: 面板亦可由菜单键以外的BACK关闭, 起播时有按键提示。
+ * 播放页(复刻云视听小电视体验):
+ * - 画面默认干净(视频+弹幕), 无常驻按钮
+ * - OK: 暂停/恢复; 暂停时显示底部半透明控制条(进度+时间), 恢复自动隐藏
+ * - 左/右: 快退/快进10秒; 上/下: 快速切换视频; 菜单键: 半透明设置面板
+ * 按键经 KeyBus(Activity级拦截)转发 —— PlayerView持焦点时Compose收不到键。
  */
 @Composable
 fun PlayerScreen(
@@ -78,6 +80,10 @@ fun PlayerScreen(
     var danmakuOn by remember { mutableStateOf(true) }
     var curAid by remember { mutableStateOf(aid) }
     var curCid by remember { mutableStateOf(cid) }
+    var controlsVisible by remember { mutableStateOf(false) }
+    var paused by remember { mutableStateOf(false) }
+    var posMs by remember { mutableStateOf(0L) }
+    var durMs by remember { mutableStateOf(0L) }
 
     // 快速切换视频: 播放列表(首页feed) + 当前索引
     val playlist = FeedCache.videos
@@ -103,10 +109,62 @@ fun PlayerScreen(
 
     // 起播/切视频: 加载流
     LaunchedEffect(curAid, curCid) {
+        controlsVisible = false
         PlayerRepo.load(player, curAid, curCid, currentQn) { msg -> errorMsg = msg }
     }
 
-    // 菜单键/上下键经 KeyBus(Activity级拦截)转发
+    // 播放状态同步
+    DisposableEffect(player) {
+        val l = object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                paused = !isPlaying
+            }
+        }
+        player.addListener(l)
+        onDispose { player.removeListener(l) }
+    }
+
+    // 控制条可见时轮询进度
+    LaunchedEffect(controlsVisible) {
+        while (controlsVisible) {
+            posMs = player.currentPosition
+            durMs = player.duration.coerceAtLeast(0)
+            delay(500)
+        }
+    }
+
+    // OK: 暂停/恢复 + 控制条显隐
+    LaunchedEffect(KeyBus.okTick) {
+        if (KeyBus.okTick > 0) {
+            if (player.isPlaying) {
+                player.pause()
+                controlsVisible = true
+            } else {
+                player.play()
+                controlsVisible = false
+            }
+        }
+    }
+
+    // 左右: 快退/快进10秒
+    LaunchedEffect(KeyBus.seekTick) {
+        if (KeyBus.seekTick > 0) {
+            val ms = 10_000L * KeyBus.seekDir
+            player.seekTo((player.currentPosition + ms).coerceAtLeast(0))
+            statusMsg = if (ms > 0) "快进 10 秒" else "快退 10 秒"
+            controlsVisible = true
+        }
+    }
+
+    // 控制条3.5秒自动隐藏(播放中)
+    LaunchedEffect(controlsVisible, paused) {
+        if (controlsVisible && !paused) {
+            delay(3_500)
+            controlsVisible = false
+        }
+    }
+
+    // 菜单键/上下键经 KeyBus转发
     LaunchedEffect(KeyBus.menuTick) {
         if (KeyBus.menuTick > 0) menuOpen = !menuOpen
     }
@@ -146,7 +204,7 @@ fun PlayerScreen(
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
-                    useController = true
+                    useController = false // 自绘TV风格控制条
                     layoutParams = FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -165,24 +223,63 @@ fun PlayerScreen(
             modifier = Modifier.fillMaxSize(),
         )
 
-        // 起播按键提示(3秒后消失, 画面上无常驻按钮)
+        // 起播按键提示(3.5秒后消失)
         var hintVisible by remember { mutableStateOf(true) }
         LaunchedEffect(Unit) {
             delay(3_500)
             hintVisible = false
         }
         if (hintVisible) {
-            val hintText = if (canZap) "菜单键: 设置 · 上/下键: 切换视频" else "菜单键: 设置"
             Text(
-                text = hintText,
+                text = "OK:暂停 · 左右:快进快退 · 上下:换视频 · 菜单键:设置",
                 color = Color.White,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 48.dp)
-                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                    .background(BiliPalette.Panel, RoundedCornerShape(8.dp))
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             )
+        }
+
+        // 底部半透明控制条(暂停/快进快退时显示)
+        if (controlsVisible) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(
+                        Color.Black.copy(alpha = 0.62f),
+                    )
+                    .padding(horizontal = 24.dp, vertical = 10.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = if (paused) "▶" else "⏸",
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(fmt(posMs), color = Color.White, style = MaterialTheme.typography.bodySmall)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(4.dp)
+                            .background(Color.White.copy(alpha = 0.25f), RoundedCornerShape(2.dp)),
+                    ) {
+                        val frac = if (durMs > 0) (posMs.toFloat() / durMs).coerceIn(0f, 1f) else 0f
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(frac)
+                                .fillMaxHeight()
+                                .background(BiliPalette.Accent, RoundedCornerShape(2.dp)),
+                        )
+                    }
+                    Text(fmt(durMs), color = Color.White, style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
 
         // 瞬时状态提示
@@ -194,7 +291,7 @@ fun PlayerScreen(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = 32.dp)
-                    .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                    .background(BiliPalette.Panel, RoundedCornerShape(8.dp))
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
@@ -203,11 +300,11 @@ fun PlayerScreen(
         errorMsg?.let { msg ->
             Text(
                 text = msg,
-                color = Color(0xFFFF8A8A),
+                color = BiliPalette.Error,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(8.dp))
+                    .background(BiliPalette.Panel, RoundedCornerShape(8.dp))
                     .padding(16.dp),
             )
         }
@@ -251,6 +348,11 @@ fun PlayerScreen(
     }
 }
 
+private fun fmt(ms: Long): String {
+    val s = ms / 1000
+    return "%d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60)
+}
+
 /** 原版风格半透明菜单: 右侧面板, 无全屏遮罩, 视频继续可见。 */
 @Composable
 private fun PlayerMenu(
@@ -269,10 +371,6 @@ private fun PlayerMenu(
         runCatching { firstItemFocus.requestFocus() }
     }
 
-    val panelBg = Color(0xD9101418) // 半透明深色(视频隐约可见)
-    val rowBg = Color.White.copy(alpha = 0.08f)
-    val rowBgSelected = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-
     Box(modifier = Modifier.fillMaxSize()) {
         Surface(
             modifier = Modifier
@@ -280,7 +378,7 @@ private fun PlayerMenu(
                 .fillMaxHeight()
                 .width(400.dp)
                 .padding(horizontal = 20.dp, vertical = 16.dp),
-            color = panelBg,
+            color = BiliPalette.Panel,
             shape = RoundedCornerShape(16.dp),
         ) {
             Column(
@@ -291,19 +389,17 @@ private fun PlayerMenu(
             ) {
                 Text(
                     "播放设置",
-                    color = Color.White,
+                    color = BiliPalette.TextPri,
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Spacer(Modifier.height(4.dp))
 
-                // ---- 清晰度 ----
                 MenuSectionTitle("清晰度")
                 Quality.options.forEachIndexed { i, q ->
                     val selected = q.qn == currentQn
                     MenuRow(
                         label = q.label + if (selected) "  ✓" else "",
                         selected = selected,
-                        bg = if (selected) rowBgSelected else rowBg,
                         focusFirst = i == 0,
                         firstFocus = firstItemFocus,
                         onClick = { onQn(q.qn) },
@@ -311,43 +407,37 @@ private fun PlayerMenu(
                 }
                 Spacer(Modifier.height(6.dp))
 
-                // ---- 弹幕 ----
                 MenuSectionTitle("弹幕")
                 MenuRow(
                     label = if (danmakuOn) "弹幕: 开" else "弹幕: 关",
                     selected = false,
-                    bg = rowBg,
                     onClick = onDanmakuToggle,
                 )
                 Spacer(Modifier.height(6.dp))
 
-                // ---- 快进快退 ----
                 MenuSectionTitle("播放控制")
-                MenuRow(label = "快退 10 秒", selected = false, bg = rowBg, onClick = { onSeek(-10_000) })
-                MenuRow(label = "快进 10 秒", selected = false, bg = rowBg, onClick = { onSeek(10_000) })
-                MenuRow(label = "快退 1 分钟", selected = false, bg = rowBg, onClick = { onSeek(-60_000) })
-                MenuRow(label = "快进 1 分钟", selected = false, bg = rowBg, onClick = { onSeek(60_000) })
+                MenuRow(label = "快退 10 秒", selected = false, onClick = { onSeek(-10_000) })
+                MenuRow(label = "快进 10 秒", selected = false, onClick = { onSeek(10_000) })
+                MenuRow(label = "快退 1 分钟", selected = false, onClick = { onSeek(-60_000) })
+                MenuRow(label = "快进 1 分钟", selected = false, onClick = { onSeek(60_000) })
                 Spacer(Modifier.height(6.dp))
 
-                // ---- 快速切换视频 ----
                 if (playlist.size > 1) {
                     MenuSectionTitle(
                         if (curIndex >= 0) "切换视频 (当前第 ${curIndex + 1}/${playlist.size})"
                         else "切换视频",
                     )
                     playlist.forEachIndexed { i, v ->
-                        val selected = i == curIndex
                         MenuRow(
                             label = v.title,
-                            selected = selected,
-                            bg = if (selected) rowBgSelected else rowBg,
+                            selected = i == curIndex,
                             onClick = { onSwitchTo(i) },
                         )
                     }
                     Spacer(Modifier.height(6.dp))
                 }
 
-                MenuRow(label = "关闭", selected = false, bg = rowBg, onClick = onClose)
+                MenuRow(label = "关闭", selected = false, onClick = onClose)
             }
         }
     }
@@ -357,7 +447,7 @@ private fun PlayerMenu(
 private fun MenuSectionTitle(text: String) {
     Text(
         text = text,
-        color = Color.White.copy(alpha = 0.55f),
+        color = BiliPalette.TextSec,
         style = MaterialTheme.typography.labelMedium,
         modifier = Modifier.padding(top = 2.dp, bottom = 2.dp),
     )
@@ -367,7 +457,6 @@ private fun MenuSectionTitle(text: String) {
 private fun MenuRow(
     label: String,
     selected: Boolean,
-    bg: Color,
     onClick: () -> Unit,
     focusFirst: Boolean = false,
     firstFocus: FocusRequester? = null,
@@ -376,14 +465,15 @@ private fun MenuRow(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
+            .tvFocus(RoundedCornerShape(8.dp))
             .then(if (focusFirst && firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier),
-        color = bg,
+        color = if (selected) BiliPalette.AccentDim else BiliPalette.SurfaceHi,
         shape = RoundedCornerShape(8.dp),
     ) {
         Text(
             text = label,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-            color = if (selected) Color.White else Color.White.copy(alpha = 0.88f),
+            color = if (selected) Color.White else BiliPalette.TextPri,
             fontSize = 15.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

@@ -47,6 +47,7 @@ import com.wzw.bilitv.data.api.NavData
 import com.wzw.bilitv.data.api.VideoCard
 import com.wzw.bilitv.data.feed.FeedCache
 import com.wzw.bilitv.data.player.PlayerRepo
+import com.wzw.bilitv.ui.components.tvFocus
 import kotlinx.coroutines.delay
 
 /**
@@ -85,7 +86,7 @@ fun HomeScreen(
         if (v.cid == 0L) return@LaunchedEffect
         previewLoading = true
         delay(200) // 防抖: 快速翻列表时不频繁发请求
-        PlayerRepo.load(previewPlayer, v.aid, v.cid, 64) { }
+        PlayerRepo.load(previewPlayer, v.aid, v.cid, 32) { }
         previewLoading = false
     }
 
@@ -97,7 +98,7 @@ fun HomeScreen(
     LaunchedEffect(channel) {
         if (channel != null) previewPlayer.pause() else if (videos.isNotEmpty()) {
             videos.getOrNull(selectedIndex)?.takeIf { it.cid != 0L }?.let {
-                PlayerRepo.load(previewPlayer, it.aid, it.cid, 64) { }
+                PlayerRepo.load(previewPlayer, it.aid, it.cid, 32) { }
             }
         }
     }
@@ -219,6 +220,7 @@ private fun VideoRow(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
+            .tvFocus()
             .onFocusChanged { onFocusChanged(it.isFocused) },
         color = if (selected) MaterialTheme.colorScheme.surfaceVariant
         else MaterialTheme.colorScheme.surface,

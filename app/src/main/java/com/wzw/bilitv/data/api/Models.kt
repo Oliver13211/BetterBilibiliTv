@@ -93,6 +93,7 @@ data class NavData(
     @SerializedName("isLogin") val isLogin: Boolean = false,
     @SerializedName("mid") val mid: Long = 0,
     @SerializedName("uname") val uname: String = "",
+    @SerializedName("face") val face: String = "",
     @SerializedName("vipStatus") val vipStatus: Int = 0, // 0无 1月度 2年度 3十年
 )
 

@@ -36,6 +36,8 @@ import coil.compose.AsyncImage
 import com.wzw.bilitv.data.api.ApiClient
 import com.wzw.bilitv.data.api.BiliUrls
 import com.wzw.bilitv.data.api.PgcCard
+import com.wzw.bilitv.ui.components.BiliPalette
+import com.wzw.bilitv.ui.components.tvFocus
 
 /** 分区频道定义(category id实测: 1番剧 2电影 3纪录片 4国创 5电视剧 6综艺) */
 val ZONES = listOf(
@@ -70,14 +72,14 @@ fun ChannelTabs(
 private fun TabChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        color = if (selected) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.tvFocus(RoundedCornerShape(16.dp)),
+        color = if (selected) BiliPalette.Accent else BiliPalette.SurfaceHi,
         shape = RoundedCornerShape(16.dp),
     ) {
         Text(
             text = label,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
-            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (selected) Color.White else BiliPalette.TextPri,
             style = MaterialTheme.typography.titleSmall,
         )
     }
@@ -124,6 +126,7 @@ private fun PgcCardItem(c: PgcCard, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .tvFocus(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),
     ) {
         AsyncImage(
@@ -141,7 +144,7 @@ private fun PgcCardItem(c: PgcCard, onClick: () -> Unit) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = BiliPalette.TextPri,
         )
         val sub = c.labels.firstOrNull()?.text ?: c.subtitle2
         if (!sub.isNullOrBlank()) {
@@ -150,7 +153,7 @@ private fun PgcCardItem(c: PgcCard, onClick: () -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = BiliPalette.TextSec,
             )
         }
     }

@@ -40,6 +40,7 @@ import com.wzw.bilitv.data.api.ApiClient
 import com.wzw.bilitv.data.api.BiliUrls
 import com.wzw.bilitv.data.api.SeasonEp
 import com.wzw.bilitv.data.api.SeasonInfo
+import com.wzw.bilitv.ui.components.tvFocus
 
 /**
  * 番剧/PGC单季详情: 封面+简介+选集网格。
@@ -169,7 +170,9 @@ private fun EpisodeGrid(episodes: List<SeasonEp>, onPlay: (SeasonEp) -> Unit) {
                 onClick = { onPlay(ep) },
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.fillMaxWidth(0.3f),
+                modifier = Modifier
+                    .fillMaxWidth(0.3f)
+                    .tvFocus(RoundedCornerShape(8.dp)),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),

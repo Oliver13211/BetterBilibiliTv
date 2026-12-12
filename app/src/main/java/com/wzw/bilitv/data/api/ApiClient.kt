@@ -22,6 +22,9 @@ object ApiClient {
 
     /** WBI取key用的裸客户端(nav已豁免签名, 无递归) */
     lateinit var rawClient: OkHttpClient
+
+    /** 图片专用客户端: IPv4 DNS + UA/Referer, 无buvid/WBI/cookie/netLog(轻) */
+    lateinit var imageClient: OkHttpClient
         private set
 
     /**
@@ -154,6 +157,12 @@ object ApiClient {
             .readTimeout(20, TimeUnit.SECONDS)
             .build()
         rawClient = client
+        imageClient = OkHttpClient.Builder()
+            .dns(ipv4Dns)
+            .addInterceptor(headersInterceptor)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .build()
 
         api = Retrofit.Builder()
             .baseUrl("https://api.bilibili.com/")
