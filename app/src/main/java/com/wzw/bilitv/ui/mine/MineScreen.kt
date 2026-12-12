@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.wzw.bilitv.data.api.ApiClient
+import com.wzw.bilitv.data.api.BiliUrls
 import com.wzw.bilitv.data.api.FavFolder
 import com.wzw.bilitv.data.api.FavResource
 import com.wzw.bilitv.data.api.HistoryItem
@@ -179,9 +180,7 @@ fun MineScreen(
 @Composable
 private fun HistoryRow(h: HistoryItem, onClick: () -> Unit) {
     ListRow(
-        coverUrl = h.cover.takeIf { it.isNotEmpty() }?.let {
-            if (it.startsWith("//")) "https:$it" else it
-        },
+        coverUrl = BiliUrls.img(h.cover),
         title = h.title,
         subtitle = buildString {
             if (h.progress > 0) append("进度 ${h.progress}%")
@@ -201,9 +200,7 @@ private fun HistoryRow(h: HistoryItem, onClick: () -> Unit) {
 @Composable
 private fun FolderRow(f: FavFolder, onClick: () -> Unit) {
     ListRow(
-        coverUrl = f.cover.takeIf { it.isNotEmpty() }?.let {
-            if (it.startsWith("//")) "https:$it" else it
-        },
+        coverUrl = BiliUrls.img(f.cover),
         title = f.name,
         subtitle = "打开文件夹",
         onClick = onClick,
@@ -213,9 +210,7 @@ private fun FolderRow(f: FavFolder, onClick: () -> Unit) {
 @Composable
 private fun ResourceRow(r: FavResource, onClick: () -> Unit) {
     ListRow(
-        coverUrl = r.cover.takeIf { it.isNotEmpty() }?.let {
-            if (it.startsWith("//")) "https:$it" else it
-        },
+        coverUrl = BiliUrls.img(r.cover),
         title = r.title,
         subtitle = r.intro.take(40),
         onClick = onClick,

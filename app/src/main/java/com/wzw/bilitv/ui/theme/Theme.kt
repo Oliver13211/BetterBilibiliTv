@@ -2,10 +2,12 @@ package com.wzw.bilitv.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 
 // B站品牌粉 + TV暗色优先
@@ -41,8 +43,11 @@ fun BiliTvTheme(
     darkTheme: Boolean = true, // TV 场景固定暗色优先
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme || isSystemInDarkTheme()) DarkScheme else LightScheme,
-        content = content,
-    )
+    val scheme = if (darkTheme || isSystemInDarkTheme()) DarkScheme else LightScheme
+    MaterialTheme(colorScheme = scheme) {
+        // 裸Text默认色在暗色背景下会发黑看不见, 统一兜底为onBackground
+        CompositionLocalProvider(LocalContentColor provides scheme.onBackground) {
+            content()
+        }
+    }
 }

@@ -127,6 +127,34 @@ interface BiliApi {
         @Field("csrf") csrf: String,
         @Field("resource_from") resourceFrom: String = "fav.tv.detail",
     ): ApiResponse<com.google.gson.JsonElement>
+
+    // ---- 分区频道 (TV端点, 认cookie) ----
+    /** 分区内容: category 1=番剧 2=电影 3=纪录片 4=国创 5=电视剧 6=综艺 */
+    @GET("x/tv/index/v2/pgc")
+    suspend fun zoneContent(
+        @Query("category") category: Int,
+        @Query("pn") pn: Int = 1,
+        @Query("ps") ps: Int = 30,
+    ): ApiResponse<ZoneData>
+
+    /** 番剧单季选集(响应包在result, 非data) */
+    @GET("pgc/view/web/season")
+    suspend fun season(@Query("season_id") seasonId: Long): SeasonResp
+
+    // ---- UP主页 ----
+    /** UP卡片信息 */
+    @GET("x/web-interface/card")
+    suspend fun upCard(@Query("mid") mid: Long): ApiResponse<UpCardData>
+
+    /** UP视频列表(老端点, 实测wbi版-352风控而此版认cookie) */
+    @GET("x/space/arc/search")
+    suspend fun spaceVideos(
+        @Query("mid") mid: Long,
+        @Query("pn") pn: Int = 1,
+        @Query("ps") ps: Int = 30,
+        @Query("order") order: String = "pubtime",
+        @Query("order_type") orderType: Int = 1,
+    ): ApiResponse<SpaceData>
 }
 
 /** passport (passport.bilibili.com): 扫码登录 */

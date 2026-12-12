@@ -42,8 +42,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.wzw.bilitv.data.api.ApiClient
+import com.wzw.bilitv.data.api.BiliUrls
 import com.wzw.bilitv.data.api.NavData
 import com.wzw.bilitv.data.api.VideoCard
+import com.wzw.bilitv.data.feed.FeedCache
 import com.wzw.bilitv.data.player.PlayerRepo
 import kotlinx.coroutines.delay
 
@@ -58,11 +60,13 @@ fun HomeScreen(
     onLogin: () -> Unit,
     onMine: () -> Unit,
     onPlay: (aid: Long, cid: Long) -> Unit,
+    onOpenPgc: (Long) -> Unit,
 ) {
     var navInfo by remember { mutableStateOf<NavData?>(null) }
     var videos by remember { mutableStateOf<List<VideoCard>>(emptyList()) }
     var feedFailed by remember { mutableStateOf(false) }
     var selectedIndex by remember { mutableStateOf(0) }
+    var channel by remember { mutableStateOf<Int?>(null) } // null=推荐, 其余=分区category
     var previewLoading by remember { mutableStateOf(false) }
 
     val previewPlayer = remember { PlayerRepo.createPlayer() }
@@ -72,6 +76,7 @@ fun HomeScreen(
         val list = runCatching { ApiClient.api.popular(24).data?.list }.getOrNull()
         videos = list.orEmpty()
         feedFailed = list == null
+        FeedCache.videos = videos // 播放器"快速切换视频"数据源
     }
 
     // 选中变化 -> 右侧预览(低清晰度快速起播); LaunchedEffect自动取消过期的加载
@@ -86,6 +91,15 @@ fun HomeScreen(
 
     DisposableEffect(Unit) {
         onDispose { previewPlayer.release() }
+    }
+
+    // 切到分区tab时暂停预览, 切回推荐恢复
+    LaunchedEffect(channel) {
+        if (channel != null) previewPlayer.pause() else if (videos.isNotEmpty()) {
+            videos.getOrNull(selectedIndex)?.takeIf { it.cid != 0L }?.let {
+                PlayerRepo.load(previewPlayer, it.aid, it.cid, 64) { }
+            }
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -118,7 +132,9 @@ fun HomeScreen(
             }
         }
 
-        Row(modifier = Modifier.fillMaxSize()) {
+        ChannelTabs(selected = channel, onSelect = { channel = it })
+
+        if (channel == null) Row(modifier = Modifier.fillMaxSize()) {
             // 左列: 视频列表
             LazyColumn(
                 modifier = Modifier
@@ -186,6 +202,8 @@ fun HomeScreen(
                     )
                 }
             }
+        } else {
+            ZoneGrid(category = channel!!, onOpenPgc = onOpenPgc)
         }
     }
 }
@@ -212,9 +230,7 @@ private fun VideoRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             AsyncImage(
-                model = video.pic.takeIf { it.isNotEmpty() }?.let {
-                    if (it.startsWith("//")) "https:$it" else it
-                },
+                model = BiliUrls.img(video.pic),
                 contentDescription = video.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

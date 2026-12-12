@@ -184,3 +184,79 @@ data class FavResource(
     @SerializedName("cover") val cover: String = "",
     @SerializedName("intro") val intro: String = "",
 )
+
+// ---- 分区频道 (PGC: 番剧/电视剧/综艺/纪录片/电影/国创) ----
+data class ZoneData(
+    val title: String = "",
+    val num: Int = 0,
+    val total: Int = 0,
+    val result: List<PgcCard> = emptyList(),
+)
+
+data class PgcCard(
+    @SerializedName("card_id") val cardId: Long = 0, // = season_id
+    val title: String = "",
+    val subtitle: String = "",
+    @SerializedName("subtitle2") val subtitle2: String = "", // 更新信息
+    @SerializedName("horizontal_url") val horizontalUrl: String = "",
+    @SerializedName("vertical_url") val verticalUrl: String = "",
+    val desc: String = "",
+    val labels: List<PgcLabel> = emptyList(),
+)
+
+data class PgcLabel(val text: String = "")
+
+// ---- 番剧单季 (pgc/view/web/season, 响应包在result) ----
+data class SeasonResp(val code: Int = 0, val message: String = "", val result: SeasonInfo? = null)
+
+data class SeasonInfo(
+    @SerializedName("season_id") val seasonId: Long = 0,
+    @SerializedName("season_title") val seasonTitle: String = "",
+    @SerializedName("media_id") val mediaId: Long = 0,
+    val evaluate: String = "",
+    val cover: String = "",
+    @SerializedName("new_ep") val newEp: SeasonEp? = null,
+    val episodes: List<SeasonEp> = emptyList(),
+)
+
+data class SeasonEp(
+    val aid: Long = 0,
+    val cid: Long = 0,
+    val title: String = "",
+    @SerializedName("long_title") val longTitle: String = "",
+    val cover: String = "",
+    val duration: Long = 0, // 微秒
+    @SerializedName("pub_time") val pubTime: Long = 0,
+)
+
+// ---- UP主页 (space) ----
+data class UpCardData(
+    @SerializedName("card") val card: UpCard? = null,
+)
+
+data class UpCard(
+    val mid: Long = 0,
+    val name: String = "",
+    val face: String = "",
+    val sign: String = "",
+    val fans: String = "",
+)
+
+data class SpaceData(
+    val list: SpaceVideoList? = null,
+)
+
+data class SpaceVideoList(
+    val vlist: List<SpaceVideo> = emptyList(),
+)
+
+data class SpaceVideo(
+    val aid: Long = 0,
+    val bvid: String = "",
+    val title: String = "",
+    val description: String = "",
+    val pic: String = "",
+    val play: Int = 0,
+    @SerializedName("video_review") val dm: Int = 0,
+    @SerializedName("pubtime") val pubtime: Long = 0,
+)

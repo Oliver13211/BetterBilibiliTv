@@ -10,14 +10,27 @@
 - 左侧视频列表（综合热门流，WBI 签名），D-pad 上下选择
 - 右侧半幅**实时预览**选中视频（低清快速起播）
 - 按**确定键直接进全屏播放**
+- **频道tab**：推荐 / 番剧 / 电视剧 / 综艺 / 纪录片 / 电影 / 国创
+  （TV原版分区，`tv/index/v2/pgc` 端点，海报网格浏览）
 
 ### 播放
 - Media3 ExoPlayer：durl 渐进式 / DASH 音视频合并
 - **编码偏好** H.264 > HEVC > AV1（按设备硬解能力选流，避免选中解不动的流）
-- **菜单键**（或右上角"菜单"按钮）呼出设置菜单：
+- **菜单键**呼出**原版半透明设置面板**（右侧浮层，视频保持可见，画面上无常驻按钮）：
   - 清晰度切换（360P ~ 4K，含 1080P高码率/60帧；切换保留播放进度）
-  - 快进/快退（10秒/1分钟）
+  - 弹幕开关 / 快进快退（10秒/1分钟）
+  - **切换视频**：播放列表直接点选
+- **快速切换视频**：播放中按**上/下键**直接切到列表上/下一个（Activity级按键拦截，
+  遥控器焦点被播放器持有时 Compose 收不到键，必须 `dispatchKeyEvent` 截获）
 - 播放错误可视化（不再静默黑屏）
+
+### 番剧 / PGC 单季
+- 分区海报 → 单季详情（封面/简介/更新 info/评分）→ **选集网格**（`pgc/view/web/season`）
+- 番剧单集走 UGC playurl（avid+cid 实测可用），弹幕正常
+
+### UP主页
+- 视频详情页点"UP: …"进 UP 主页：头像/昵称/签名/粉丝 + 投稿列表
+- 投稿列表用老端点 `space/arc/search`（wbi 版 -352 风控，老端点认 cookie；限流时退避重试）
 
 ### 搜索
 - **实时预览**：边打边搜（300ms 防抖），结果即时上屏
@@ -97,6 +110,12 @@ gradle :app:assembleDebug
 | `comment.bilibili.com/{cid}.xml` | 返回**裸 DEFLATE**（无 zlib 头）且无视 identity，OkHttp 透明解压只认 gzip，须手动解 |
 | `search/type` 等 | 需 buvid + WBI 签名；WBI 只签 `api.bilibili.com`（签 comment 子域会返回异常内容） |
 | CDN 段请求 | 无 `Referer` 头会被静默挂起（不是 403） |
+| `tv/index/v2/pgc` | 分区内容（认 cookie）；category 实测 1=番剧 2=电影 3=纪录片 4=国创 5=电视剧 6=综艺 |
+| `pgc/view/web/season` | 响应包在 **`result`**（不是 `data`）；episodes[] 带 aid/cid |
+| 番剧单集 playurl | UGC `player/playurl?avid&cid` 直接可用（无需 pgc 端点） |
+| `space/wbi/arc/search` | -352 风控抖动；老端点 `space/arc/search` 认 cookie（也限流，退避重试） |
+| Compose 按键 | PlayerView(AndroidView) 持焦点时 `onPreviewKeyEvent` 收不到键 → Activity `dispatchKeyEvent` 截获 |
+| Compose 颜色 | 裸 Text 默认色在暗色背景发黑 → theme 里 `LocalContentColor provides onBackground` 兜底 |
 
 ## License
 

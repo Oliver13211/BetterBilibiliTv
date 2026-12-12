@@ -1,5 +1,6 @@
 package com.wzw.bilitv.ui.detail
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -52,6 +53,7 @@ fun DetailScreen(
     aid: Long,
     onBack: () -> Unit,
     onPlay: (aid: Long, cid: Long, qn: Int) -> Unit,
+    onOpenSpace: (Long) -> Unit,
 ) {
     var info by remember { mutableStateOf<ViewInfo?>(null) }
     var qn by remember { mutableStateOf(80) }
@@ -103,8 +105,12 @@ fun DetailScreen(
         }
         Text(v?.title ?: "加载中…", style = MaterialTheme.typography.headlineSmall)
         Text(
-            text = v?.let { "UP: ${it.owner.name}  ·  ${it.stat.view}次播放" } ?: "",
+            text = v?.let { "UP: ${it.owner.name}  ·  ${it.stat.view}次播放  ·  点按进UP主页" } ?: "",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.clickable {
+                val m = v?.owner?.mid ?: 0L
+                if (m != 0L) onOpenSpace(m)
+            },
         )
         Text(
             text = v?.desc ?: "",

@@ -37,10 +37,17 @@ object ApiClient {
     }
 
     private val headersInterceptor = Interceptor { chain ->
+        val req = chain.request()
+        // space接口风控(-352)要求space域Referer
+        val referer = if (req.url.encodedPath.contains("/space/")) {
+            "https://space.bilibili.com/${req.url.queryParameter("mid").orEmpty()}/"
+        } else {
+            "https://www.bilibili.com/"
+        }
         chain.proceed(
-            chain.request().newBuilder()
+            req.newBuilder()
                 .header("User-Agent", UA)
-                .header("Referer", "https://www.bilibili.com/")
+                .header("Referer", referer)
                 .build(),
         )
     }

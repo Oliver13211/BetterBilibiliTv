@@ -12,8 +12,8 @@ android {
         applicationId = "com.wzw.bilitv"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0-scaffold"
+        versionCode = 4
+        versionName = "0.4.0"
     }
 
     buildTypes {
