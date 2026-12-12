@@ -123,21 +123,24 @@ fun ZoneGrid(
 
 @Composable
 private fun PgcCardItem(c: PgcCard, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .tvFocus(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick),
-    ) {
-        AsyncImage(
-            model = BiliUrls.img(c.verticalUrl),
-            contentDescription = c.title,
-            contentScale = ContentScale.Crop,
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // 焦点环只包海报(填充), 不包下方文字 —— 避免"选择框大了一圈"
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(8.dp)),
-        )
+                .tvFocus(RoundedCornerShape(8.dp))
+                .clickable(onClick = onClick),
+        ) {
+            AsyncImage(
+                model = BiliUrls.img(c.verticalUrl),
+                contentDescription = c.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(8.dp)),
+            )
+        }
         Text(
             text = c.title,
             modifier = Modifier.padding(top = 6.dp),

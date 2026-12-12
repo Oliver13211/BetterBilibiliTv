@@ -32,4 +32,7 @@ object KeyBus {
 
     /** 播放器菜单是否打开(打开时方向键归菜单焦点导航) */
     var menuOpen: Boolean = false
+
+    /** 播放器页是否活跃: 仅此时拦截OK/方向键, 其余页面归Compose焦点导航 */
+    var playerActive: Boolean = false
 }

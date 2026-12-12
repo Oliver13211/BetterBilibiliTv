@@ -172,6 +172,13 @@ fun PlayerScreen(
         if (KeyBus.zapTick > 0) zap(KeyBus.zapDir)
     }
     LaunchedEffect(menuOpen) { KeyBus.menuOpen = menuOpen }
+    // 仅播放器页活跃时Activity才拦截方向键/OK(其余页面归Compose焦点导航)
+    LaunchedEffect(Unit) {
+        KeyBus.playerActive = true
+    }
+    DisposableEffect(Unit) {
+        onDispose { KeyBus.playerActive = false }
+    }
 
     BackHandler(enabled = menuOpen) { menuOpen = false }
 

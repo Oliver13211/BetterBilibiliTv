@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
      * 菜单打开时方向键/OK 归菜单焦点导航, 不拦截。
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN) {
+        if (event.action == KeyEvent.ACTION_DOWN && KeyBus.playerActive) {
             when (event.keyCode) {
                 KeyEvent.KEYCODE_MENU -> {
                     KeyBus.menuTick++
