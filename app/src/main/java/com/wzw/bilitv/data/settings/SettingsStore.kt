@@ -20,6 +20,16 @@ object SettingsStore {
         get() = sp().getBoolean("danmaku_auto", true)
         set(v) = sp().edit().putBoolean("danmaku_auto", v).apply()
 
+    /** 强调色(莫奈取色) */
+    var accentColor: Long
+        get() = sp().getLong("accent_color", 0xFFFB7299)
+        set(v) = sp().edit().putLong("accent_color", v).apply()
+
+    /** 背景色(莫奈取色) */
+    var bgColor: Long
+        get() = sp().getLong("bg_color", 0xFF101214)
+        set(v) = sp().edit().putLong("bg_color", v).apply()
+
     /** 音质: standard / hires(Hi-Res无损) / dolby(杜比) */
     var audioQuality: String
         get() = sp().getString("audio_quality", "standard") ?: "standard"

@@ -8,7 +8,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -396,85 +398,132 @@ private fun PlayerMenu(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        // 底部菜单(云视听小电视式: 功能条在屏幕下方, 不挡画面)
         Surface(
             modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-                .width(400.dp)
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 16.dp)
                 .glassPanel(glassBackdrop, RoundedCornerShape(16.dp)),
             color = Color.Transparent,
             shape = RoundedCornerShape(16.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .padding(18.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    "播放设置",
-                    color = BiliPalette.TextPri,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Spacer(Modifier.height(4.dp))
+            Column(modifier = Modifier.padding(18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "播放设置",
+                        color = BiliPalette.TextPri,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    MenuChip(label = "关闭", selected = false, onClick = onClose)
+                }
+                Spacer(Modifier.height(8.dp))
 
                 MenuSectionTitle("清晰度")
-                Quality.options.forEachIndexed { i, q ->
-                    val selected = q.qn == currentQn
-                    MenuRow(
-                        label = q.label + if (selected) "  ✓" else "",
-                        selected = selected,
-                        focusFirst = i == 0,
-                        firstFocus = firstItemFocus,
-                        onClick = { onQn(q.qn) },
-                    )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Quality.options.forEachIndexed { i, q ->
+                        MenuChip(
+                            label = q.label + if (q.qn == currentQn) "  ✓" else "",
+                            selected = q.qn == currentQn,
+                            focusFirst = i == 0,
+                            firstFocus = firstItemFocus,
+                            onClick = { onQn(q.qn) },
+                        )
+                    }
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
 
-                MenuSectionTitle("弹幕")
-                MenuRow(
-                    label = if (danmakuOn) "弹幕: 开" else "弹幕: 关",
-                    selected = false,
-                    onClick = onDanmakuToggle,
-                )
-                Spacer(Modifier.height(6.dp))
-
-                MenuSectionTitle("倍速")
-                listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { s ->
-                    MenuRow(
-                        label = if (s == 1f) "1.0x (正常)" else "${s}x",
-                        selected = speed == s,
-                        onClick = { onSpeed(s) },
+                MenuSectionTitle("弹幕 / 倍速")
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MenuChip(
+                        label = if (danmakuOn) "弹幕: 开" else "弹幕: 关",
+                        selected = false,
+                        onClick = onDanmakuToggle,
                     )
+                    listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { s ->
+                        MenuChip(
+                            label = if (s == 1f) "1.0x (正常)" else "${s}x",
+                            selected = speed == s,
+                            onClick = { onSpeed(s) },
+                        )
+                    }
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
 
                 MenuSectionTitle("播放控制")
-                MenuRow(label = "快退 10 秒", selected = false, onClick = { onSeek(-10_000) })
-                MenuRow(label = "快进 10 秒", selected = false, onClick = { onSeek(10_000) })
-                MenuRow(label = "快退 1 分钟", selected = false, onClick = { onSeek(-60_000) })
-                MenuRow(label = "快进 1 分钟", selected = false, onClick = { onSeek(60_000) })
-                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MenuChip("快退 10 秒", false, onClick = { onSeek(-10_000) })
+                    MenuChip("快进 10 秒", false, onClick = { onSeek(10_000) })
+                    MenuChip("快退 1 分钟", false, onClick = { onSeek(-60_000) })
+                    MenuChip("快进 1 分钟", false, onClick = { onSeek(60_000) })
+                }
 
                 if (playlist.size > 1) {
+                    Spacer(Modifier.height(8.dp))
                     MenuSectionTitle(
                         if (curIndex >= 0) "切换视频 (当前第 ${curIndex + 1}/${playlist.size})"
                         else "切换视频",
                     )
-                    playlist.forEachIndexed { i, v ->
-                        MenuRow(
-                            label = v.title,
-                            selected = i == curIndex,
-                            onClick = { onSwitchTo(i) },
-                        )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        playlist.forEachIndexed { i, v ->
+                            MenuChip(
+                                label = v.title,
+                                selected = i == curIndex,
+                                onClick = { onSwitchTo(i) },
+                            )
+                        }
                     }
-                    Spacer(Modifier.height(6.dp))
                 }
-
-                MenuRow(label = "关闭", selected = false, onClick = onClose)
             }
         }
+    }
+}
+
+/** 底部菜单chip: 焦点环 + 选中高亮 */
+@Composable
+private fun MenuChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    focusFirst: Boolean = false,
+    firstFocus: FocusRequester? = null,
+) {
+    val focus = rememberTvFocus()
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .then(focus.modifier)
+            .then(
+                if (focusFirst && firstFocus != null) {
+                    Modifier.focusRequester(firstFocus)
+                } else {
+                    Modifier
+                },
+            ),
+        border = focus.border,
+        color = if (selected) BiliPalette.Accent else BiliPalette.SurfaceHi,
+        shape = RoundedCornerShape(8.dp),
+    ) {
+        Text(
+            label,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            color = if (selected) Color.White else BiliPalette.TextPri,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+        )
     }
 }
 

@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.Surface
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +37,7 @@ private enum class Status { Loading, WaitingScan, Expired, Done, Error }
 fun LoginScreen(
     onBack: () -> Unit,
     onLoggedIn: () -> Unit,
+    onSkip: () -> Unit,
 ) {
     var status by remember { mutableStateOf(Status.Loading) }
     var qrUrl by remember { mutableStateOf<String?>(null) }
@@ -113,6 +118,21 @@ fun LoginScreen(
                     }
                 }
             }
+        }
+        Spacer(Modifier.height(20.dp))
+        val focusSkip = com.wzw.bilitv.ui.components.rememberTvFocus()
+        Surface(
+            onClick = onSkip,
+            modifier = focusSkip.modifier,
+            border = focusSkip.border,
+            color = com.wzw.bilitv.ui.components.BiliPalette.SurfaceHi,
+            shape = RoundedCornerShape(10.dp),
+        ) {
+            Text(
+                "跳过登录, 先进主页",
+                modifier = Modifier.padding(horizontal = 28.dp, vertical = 10.dp),
+                color = com.wzw.bilitv.ui.components.BiliPalette.TextPri,
+            )
         }
     }
 }

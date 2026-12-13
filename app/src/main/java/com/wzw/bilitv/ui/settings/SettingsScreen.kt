@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -128,6 +130,57 @@ fun SettingsScreen(
                 modifier = Modifier.padding(14.dp),
                 color = BiliPalette.TextPri,
             )
+        }
+
+        SectionTitle("主题色 (莫奈取色)")
+        Text(
+            "强调色",
+            style = MaterialTheme.typography.labelMedium,
+            color = BiliPalette.TextSec,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(
+                0xFFFB7299L to "哔哩粉",
+                0xFF23ADE5L to "海蓝",
+                0xFF00C48CL to "薄荷",
+                0xFF9B7BFFL to "葡紫",
+                0xFFFF9F43L to "日落橙",
+                0xFFFF5B5BL to "绯红",
+            ).forEach { (c, _) ->
+                Swatch(
+                    color = Color(c),
+                    selected = SettingsStore.accentColor == c,
+                    onClick = {
+                        SettingsStore.accentColor = c
+                        com.wzw.bilitv.ui.components.ThemeState.accent = Color(c)
+                    },
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "背景色",
+            style = MaterialTheme.typography.labelMedium,
+            color = BiliPalette.TextSec,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(
+                0xFF101214L,
+                0xFF0D1520L,
+                0xFF0C1712L,
+                0xFF150D1CL,
+                0xFF161616L,
+                0xFF000000L,
+            ).forEach { c ->
+                Swatch(
+                    color = Color(c),
+                    selected = SettingsStore.bgColor == c,
+                    onClick = {
+                        SettingsStore.bgColor = c
+                        com.wzw.bilitv.ui.components.ThemeState.bg = Color(c)
+                    },
+                )
+            }
         }
 
         SectionTitle("音质")
@@ -373,5 +426,26 @@ fun AboutScreen(onBack: () -> Unit) {
                 color = BiliPalette.Accent,
             )
         }
+        Spacer(Modifier.height(24.dp))
+        Text(
+            "made with ❤️ and Qwen4 35b a3b",
+            style = MaterialTheme.typography.bodySmall,
+            color = BiliPalette.TextSec,
+        )
     }
+}
+
+/** 莫奈取色色块: 圆形色板 + 选中白环 */
+@Composable
+private fun Swatch(color: Color, selected: Boolean, onClick: () -> Unit) {
+    val focus = rememberTvFocus()
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .size(40.dp)
+            .then(focus.modifier),
+        border = if (selected) BorderStroke(2.dp, Color.White) else focus.border,
+        color = color,
+        shape = CircleShape,
+    ) { }
 }

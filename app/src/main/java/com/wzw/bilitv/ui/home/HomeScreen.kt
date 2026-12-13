@@ -3,6 +3,11 @@ package com.wzw.bilitv.ui.home
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -66,6 +71,7 @@ import com.wzw.bilitv.data.settings.SettingsStore
 import com.wzw.bilitv.ui.components.BiliPalette
 import com.wzw.bilitv.ui.components.coverModel
 import com.wzw.bilitv.ui.components.glassPanel
+import com.wzw.bilitv.ui.components.BiliLogo
 import com.wzw.bilitv.ui.components.CoverImage
 import com.wzw.bilitv.ui.components.PlayerSurface
 import com.wzw.bilitv.ui.components.rememberTvFocus
@@ -257,25 +263,49 @@ fun HomeScreen(
                 .fillMaxWidth()
                 .then(
                     // 分区视图时顶栏实底, 视频不穿过来
-                    if (channel != null) Modifier.background(Color(0xFF0B0E11))
+                    if (channel != null) Modifier.background(BiliPalette.Bg)
                     else Modifier.glassPanel(glassBackdrop, RoundedCornerShape(0.dp)),
                 )
                 .padding(horizontal = 24.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = "哔哩TV",
-                style = MaterialTheme.typography.headlineMedium,
-                color = BiliPalette.Accent,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                BiliLogo(Modifier.size(34.dp))
+                Text(
+                    text = "哔哩TV",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = BiliPalette.Accent,
+                )
+            }
             Box(modifier = Modifier.weight(1f))
             val info = navInfo
             if (info?.isLogin == true) {
-                Text(
-                    text = "已登录: ${info.uname}" + if (info.vipStatus > 0) " (大会员)" else "",
-                    color = BiliPalette.Accent,
-                )
+                // 头像 + B站小电视图标(大会员), 不再堆文字
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    AsyncImage(
+                        model = BiliUrls.img(info.face),
+                        contentDescription = info.uname,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape),
+                    )
+                    if (info.vipStatus > 0) {
+                        Icon(
+                            Icons.Filled.LiveTv,
+                            contentDescription = "大会员",
+                            tint = BiliPalette.Accent,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                }
             } else {
                 OutlinedButton(onClick = onLogin) { Text("登录") }
             }
@@ -352,7 +382,7 @@ fun HomeScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(top = 8.dp),
-                        color = Color(0xFF0B0E11),
+                        color = BiliPalette.Bg,
                     ) {
                         ZoneGrid(category = channel!!, onOpenPgc = onOpenPgc)
                     }
@@ -385,14 +415,28 @@ private fun VideoRow(
     onClick: () -> Unit,
 ) {
     val focus = rememberTvFocus()
+    // 标准档动效: 选中底色过渡 + 微放大; 极速档保持静态(省功耗)
+    val anim = !SettingsStore.speedMode
+    val rowBg by animateColorAsState(
+        if (selected) BiliPalette.AccentDim else Color.Transparent,
+        label = "rowBg",
+    )
+    val rowScale by animateFloatAsState(
+        if (selected && anim) 1.03f else 1f,
+        label = "rowScale",
+    )
     Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = rowScale
+                scaleY = rowScale
+            }
             .then(focus.modifier)
             .onFocusChanged { onFocusChanged(it.isFocused) },
         border = focus.border,
-        color = if (selected) BiliPalette.AccentDim else Color.Transparent,
+        color = rowBg,
         shape = RoundedCornerShape(10.dp),
     ) {
         Row(

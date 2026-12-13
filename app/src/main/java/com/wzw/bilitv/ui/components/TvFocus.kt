@@ -12,10 +12,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /** 全局统一配色(取色规范): 一个强调色 + 中性灰阶, 不再混用 */
+/** 莫奈取色: 背景色/强调色用户可设置(设置页), 全局状态驱动重组 */
+object ThemeState {
+    var accent by mutableStateOf(Color(0xFFFB7299))
+    var bg by mutableStateOf(Color(0xFF101214))
+}
+
 object BiliPalette {
-    val Accent = Color(0xFFFB7299) // B站粉: 选中/焦点/强调, 唯一强调色
-    val AccentDim = Color(0x59FB7299) // 35%粉: 选中底
-    val Bg = Color(0xFF101214) // 页面底
+    val Accent: Color get() = ThemeState.accent // 强调色(用户可设置)
+    val AccentDim: Color get() = ThemeState.accent.copy(alpha = 0.35f) // 选中底
+    val Bg: Color get() = ThemeState.bg // 页面底(用户可设置)
     val Surface = Color(0xFF1A1D21) // 卡片底
     val SurfaceHi = Color(0xFF262A2F) // 悬停/次级底
     val Panel = Color(0xD9101418) // 浮层半透明底(菜单/提示)

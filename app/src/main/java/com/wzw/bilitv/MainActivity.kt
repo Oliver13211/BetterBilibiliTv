@@ -13,13 +13,25 @@ import com.wzw.bilitv.ui.theme.BiliTvTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 莫奈取色: 背景色/强调色跟用户设置
+        com.wzw.bilitv.ui.components.ThemeState.accent =
+            androidx.compose.ui.graphics.Color(com.wzw.bilitv.data.settings.SettingsStore.accentColor)
+        com.wzw.bilitv.ui.components.ThemeState.bg =
+            androidx.compose.ui.graphics.Color(com.wzw.bilitv.data.settings.SettingsStore.bgColor)
         setContent {
             BiliTvTheme {
                 // 应用恒为暗色: 玻璃材质跟随暗色材料(否则系统亮色主题下玻璃发灰)
                 androidx.compose.runtime.CompositionLocalProvider(
                     io.github.itshedimisawi.vitro.LocalGlassDarkTheme provides true,
                 ) {
-                    AppNav()
+                    var ready by androidx.compose.runtime.remember {
+                        androidx.compose.runtime.mutableStateOf(false)
+                    }
+                    if (ready) {
+                        AppNav()
+                    } else {
+                        com.wzw.bilitv.ui.components.SplashScreen { ready = true }
+                    }
                 }
             }
         }

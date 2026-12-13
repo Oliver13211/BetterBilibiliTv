@@ -36,7 +36,7 @@ fun AppNav() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .background(com.wzw.bilitv.ui.components.BiliPalette.Bg),
     ) {
         NavHost(navController = nav, startDestination = start) {
         composable("home") {
@@ -64,6 +64,12 @@ fun AppNav() {
                 onLoggedIn = {
                     if (fromOnboard) nav.navigate("postLogin")
                     else nav.popBackStack()
+                },
+                onSkip = {
+                    SettingsStore.firstRunDone = true
+                    nav.navigate("home") {
+                        popUpTo(nav.graph.id) { inclusive = true }
+                    }
                 },
             )
         }

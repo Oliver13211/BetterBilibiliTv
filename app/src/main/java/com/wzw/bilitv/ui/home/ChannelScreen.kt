@@ -1,5 +1,6 @@
 package com.wzw.bilitv.ui.home
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -81,11 +82,15 @@ object SettingsChannels {
 @Composable
 private fun TabChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val focus = rememberTvFocus()
+    val tabCol by animateColorAsState(
+        if (selected) BiliPalette.Accent else BiliPalette.SurfaceHi,
+        label = "tabCol",
+    )
     Surface(
         onClick = onClick,
         modifier = focus.modifier,
         border = focus.border,
-        color = if (selected) BiliPalette.Accent else BiliPalette.SurfaceHi,
+        color = tabCol,
         shape = RoundedCornerShape(16.dp),
     ) {
         Text(
@@ -319,7 +324,7 @@ private fun FilterPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0B0E11))
+            .background(BiliPalette.Bg)
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
     ) {
