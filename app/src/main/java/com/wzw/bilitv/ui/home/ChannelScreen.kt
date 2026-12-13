@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -186,7 +187,9 @@ fun ZoneGrid(
         return
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    // 统一列宽: 热门横排和全部网格用同一海报宽度, 不再一大一小
+    val colW = (maxWidth - 48.dp - 60.dp) / 6
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -207,7 +210,7 @@ fun ZoneGrid(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             hot.forEach { c ->
-                Box(modifier = Modifier.width(150.dp)) {
+                Box(modifier = Modifier.width(colW)) {
                     PgcCardItem(c, onClick = { onOpenPgc(c.cardId) })
                 }
             }
@@ -249,7 +252,7 @@ fun ZoneGrid(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 rowCards.forEach { c ->
-                    Box(modifier = Modifier.weight(1f)) {
+                    Box(modifier = Modifier.width(colW)) {
                         PgcCardItem(c, onClick = { onOpenPgc(c.cardId) })
                     }
                 }
@@ -356,37 +359,55 @@ private fun FilterPage(
                     style = MaterialTheme.typography.labelMedium,
                     color = BiliPalette.TextSec,
                 )
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    f.values.forEach { v ->
-                        val on = sel[fi]?.keyword == v.keyword
-                        FilterChip(
-                            label = v.name,
-                            selected = on,
-                            onClick = {
-                                onSelChange(if (on) sel - fi else sel + (fi to v))
-                            },
-                        )
+                f.values.chunked(5).forEach { rowVals ->
+                    Row(
+                        modifier = Modifier.padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        rowVals.forEach { v ->
+                            val on = sel[fi]?.keyword == v.keyword
+                            FilterChip(
+                                label = v.name,
+                                selected = on,
+                                onClick = {
+                                    onSelChange(if (on) sel - fi else sel + (fi to v))
+                                },
+                            )
+                        }
                     }
                 }
             }
         }
         Spacer(Modifier.height(24.dp))
-        val focusApply = rememberTvFocus()
-        Surface(
-            onClick = onApply,
-            modifier = focusApply.modifier,
-            border = focusApply.border,
-            color = BiliPalette.Accent,
-            shape = RoundedCornerShape(10.dp),
-        ) {
-            Text(
-                "应用",
-                modifier = Modifier.padding(horizontal = 48.dp, vertical = 10.dp),
-                color = Color.White,
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val focusReset = rememberTvFocus()
+            Surface(
+                onClick = { onSelChange(emptyMap()) },
+                modifier = focusReset.modifier,
+                border = focusReset.border,
+                color = BiliPalette.SurfaceHi,
+                shape = RoundedCornerShape(10.dp),
+            ) {
+                Text(
+                    "重置",
+                    modifier = Modifier.padding(horizontal = 32.dp, vertical = 10.dp),
+                    color = BiliPalette.TextPri,
+                )
+            }
+            val focusApply = rememberTvFocus()
+            Surface(
+                onClick = onApply,
+                modifier = focusApply.modifier,
+                border = focusApply.border,
+                color = BiliPalette.Accent,
+                shape = RoundedCornerShape(10.dp),
+            ) {
+                Text(
+                    "应用",
+                    modifier = Modifier.padding(horizontal = 48.dp, vertical = 10.dp),
+                    color = Color.White,
+                )
+            }
         }
     }
 }

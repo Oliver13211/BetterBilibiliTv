@@ -1,6 +1,11 @@
 package com.wzw.bilitv.ui.nav
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -27,7 +32,13 @@ import com.wzw.bilitv.ui.space.SpaceScreen
 fun AppNav() {
     val nav = rememberNavController()
     val start = if (SettingsStore.firstRunDone) "home" else "onboard"
-    NavHost(navController = nav, startDestination = start) {
+    // 全局黑底: 任何页面根节点透明/半透明都不会让视频层穿出来顶掉黑底
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black),
+    ) {
+        NavHost(navController = nav, startDestination = start) {
         composable("home") {
             HomeScreen(
                 onSearch = { nav.navigate("search") },
@@ -159,6 +170,7 @@ fun AppNav() {
                 qn = entry.arguments?.getInt("qn") ?: 80,
                 onBack = { nav.popBackStack() },
             )
+        }
         }
     }
 }

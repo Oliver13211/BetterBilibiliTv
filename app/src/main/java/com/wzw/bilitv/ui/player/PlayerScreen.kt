@@ -53,6 +53,7 @@ import com.wzw.bilitv.data.player.PlayerRepo
 import com.wzw.bilitv.data.player.Quality
 import com.wzw.bilitv.ui.components.BiliPalette
 import com.wzw.bilitv.ui.components.DanmakuLayer
+import com.wzw.bilitv.ui.components.PlayerSurface
 import com.wzw.bilitv.ui.components.glassPanel
 import io.github.itshedimisawi.vitro.GlassBackdrop
 import io.github.itshedimisawi.vitro.glassBackdrop
@@ -227,21 +228,7 @@ fun PlayerScreen(
 
     val glassBackdrop = rememberGlassBackdrop()
     Box(modifier = Modifier.fillMaxSize().glassBackdrop(glassBackdrop)) {
-        AndroidView(
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    useController = false // 自绘TV风格控制条
-                    isFocusable = false
-                    isFocusableInTouchMode = false
-                    layoutParams = FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                    )
-                }
-            },
-            update = { it.player = player },
-            modifier = Modifier.fillMaxSize(),
-        )
+        PlayerSurface(player, Modifier.fillMaxSize())
 
         // 弹幕层(盖在视频上, UI控件之下)
         DanmakuLayer(

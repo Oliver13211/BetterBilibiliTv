@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -37,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +55,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.wzw.bilitv.data.api.ApiClient
 import com.wzw.bilitv.data.api.BiliUrls
@@ -66,7 +67,9 @@ import com.wzw.bilitv.ui.components.BiliPalette
 import com.wzw.bilitv.ui.components.coverModel
 import com.wzw.bilitv.ui.components.glassPanel
 import com.wzw.bilitv.ui.components.CoverImage
+import com.wzw.bilitv.ui.components.PlayerSurface
 import com.wzw.bilitv.ui.components.rememberTvFocus
+import kotlinx.coroutines.launch
 import io.github.itshedimisawi.vitro.glassBackdrop
 import io.github.itshedimisawi.vitro.rememberGlassBackdrop
 
@@ -96,6 +99,7 @@ fun HomeScreen(
     val speed = SettingsStore.speedMode
     val previewPlayer = remember { PlayerRepo.createPlayer() }
     val glassBackdrop = rememberGlassBackdrop()
+    val scope = rememberCoroutineScope()
 
     suspend fun loadFeed() {
         val list = runCatching { ApiClient.api.popular(if (speed) 12 else 24).data?.list }.getOrNull()
@@ -183,22 +187,7 @@ fun HomeScreen(
             },
     ) {
         // 全屏视频(极速档隐藏, 改显详情)
-        if (!speed) AndroidView(
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    useController = false
-                    // 不抢焦点: 否则Compose的onPreviewKeyEvent收不到按键(列表唤不回)
-                    isFocusable = false
-                    isFocusableInTouchMode = false
-                    layoutParams = FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                    )
-                }
-            },
-            update = { it.player = previewPlayer },
-            modifier = Modifier.fillMaxSize(),
-        )
+        if (!speed) PlayerSurface(previewPlayer, Modifier.fillMaxSize())
 
         // 极速档: 右侧详情面板(代替预览)
         if (speed) {
@@ -266,7 +255,11 @@ fun HomeScreen(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
-                .glassPanel(glassBackdrop, RoundedCornerShape(0.dp))
+                .then(
+                    // 分区视图时顶栏实底, 视频不穿过来
+                    if (channel != null) Modifier.background(Color(0xFF0B0E11))
+                    else Modifier.glassPanel(glassBackdrop, RoundedCornerShape(0.dp)),
+                )
                 .padding(horizontal = 24.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -288,6 +281,9 @@ fun HomeScreen(
             }
             OutlinedButton(onClick = onMine) { Text("我的") }
             IconButton(onClick = onOpenSettings) { Text("⚙") }
+            IconButton(onClick = { scope.launch { loadFeed() } }) {
+                Icon(Icons.Filled.Refresh, contentDescription = "刷新推荐")
+            }
             IconButton(onClick = onSearch) {
                 Icon(Icons.Filled.Search, contentDescription = "搜索")
             }
@@ -299,7 +295,14 @@ fun HomeScreen(
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.TopStart),
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (channel != null) Modifier.background(Color(0xFF0B0E11))
+                        else Modifier,
+                    ),
+            ) {
                 // 频道tab
                 Row(
                     modifier = Modifier
@@ -344,12 +347,12 @@ fun HomeScreen(
                     }
                 } else {
                     // 分区: 全屏海报网格(带半透明底)
+                    // 分区实底黑: 推荐视频不穿过来顶掉黑底(串屏投诉根因之一)
                     Surface(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(top = 8.dp)
-                            .glassPanel(glassBackdrop, RoundedCornerShape(0.dp)),
-                        color = Color.Transparent,
+                            .padding(top = 8.dp),
+                        color = Color(0xFF0B0E11),
                     ) {
                         ZoneGrid(category = channel!!, onOpenPgc = onOpenPgc)
                     }
@@ -357,7 +360,7 @@ fun HomeScreen(
             }
         }
 
-        if (!listVisible) {
+        if (!listVisible && channel == null) {
             videos.getOrNull(selectedIndex)?.let { v ->
                 Text(
                     text = v.title,
