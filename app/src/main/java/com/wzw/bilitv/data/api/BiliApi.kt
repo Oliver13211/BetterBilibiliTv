@@ -30,6 +30,7 @@ interface BiliApi {
         @Query("fnval") fnval: Int = 4048,
         @Query("platform") platform: String = "android",
         @Query("high_quality") highQuality: Int = 1,
+        @Query("fourk") fourk: Int = 1,
     ): ApiResponse<PlayurlData>
 
     /** 用户信息: 验证会话cookie是否生效 */

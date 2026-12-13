@@ -22,6 +22,20 @@ object Quality {
         Option(112, "1080P高码率"),
         Option(116, "1080P 60帧"),
         Option(120, "4K"),
+        Option(125, "HDR"),
+        Option(126, "杜比视界"),
+        Option(127, "8K"),
+    )
+}
+
+/** 音质档位(对齐云视听小电视: 标准/Hi-Res无损/杜比)。服务器按权益下发, 客户端只选流。 */
+object AudioQuality {
+    data class Option(val id: String, val label: String)
+
+    val options = listOf(
+        Option("standard", "标准"),
+        Option("hires", "Hi-Res无损"),
+        Option("dolby", "杜比"),
     )
 }
 
@@ -41,6 +55,7 @@ object PlayerRepo {
         aid: Long,
         cid: Long,
         qn: Int,
+        audioPref: String = com.wzw.bilitv.data.settings.SettingsStore.audioQuality,
         onError: (String) -> Unit,
     ) {
         val resp = runCatching { ApiClient.api.playurl(aid = aid, cid = cid, qn = qn) }
@@ -90,12 +105,12 @@ object PlayerRepo {
             onError("无可用视频流")
             return
         }
-        val audio = dash.audio.maxByOrNull { it.bandwidth }
+        val audio = pickAudio(dash.audio, audioPref)
         Log.i(
             TAG,
             "选流: video id=${video.id} codec=${video.codecs} " +
                 "${video.width}x${video.height} bw=${video.bandwidth} | " +
-                "audio id=${audio?.id} codec=${audio?.codecs} bw=${audio?.bandwidth}",
+                "audio id=${audio?.id} codec=${audio?.codecs} bw=${audio?.bandwidth} pref=$audioPref",
         )
 
         // 段请求复用 ApiClient 的 OkHttpClient: 自带 UA/Referer 头 + IPv4 DNS + 请求日志
@@ -111,6 +126,24 @@ object PlayerRepo {
         player.setMediaSource(MergingMediaSource(*sources.toTypedArray()))
         player.prepare()
         player.playWhenReady = true
+    }
+
+    /**
+     * 音质选流: Hi-Res要flac, 杜比要ec-3/ac-3, 标准取最高码率mp4a。
+     * 服务器不给对应流时自动回落到最高码率, 不报错。
+     */
+    private fun pickAudio(streams: List<DashStream>, pref: String): DashStream? {
+        if (streams.isEmpty()) return null
+
+        fun byCodec(vararg prefixes: String): DashStream? =
+            streams.filter { s -> prefixes.any { p -> s.codecs.startsWith(p, ignoreCase = true) } }
+                .maxByOrNull { it.bandwidth }
+
+        return when (pref) {
+            "hires" -> byCodec("flac") ?: streams.maxByOrNull { it.bandwidth }
+            "dolby" -> byCodec("ec-3", "eac-3", "ac-3") ?: streams.maxByOrNull { it.bandwidth }
+            else -> streams.maxByOrNull { it.bandwidth }
+        }
     }
 
     /**

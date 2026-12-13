@@ -111,7 +111,18 @@ fun Modifier.glassPanel(backdrop: GlassBackdrop?, shape: CornerBasedShape): Modi
     if (!SettingsStore.glassEffect || backdrop == null) {
         this.background(Color.Black.copy(alpha = 0.55f), shape)
     } else {
-        this.glassEffect(backdrop, Glass.Regular, shape)
+        // 加强配方: 更大模糊半径+折射+高光+饱和, 电视远看也明显是玻璃
+        this.glassEffect(
+            backdrop,
+            Glass.Regular.copy(
+                blurRadius = 48.dp,
+                refractionAmount = 1.8.dp,
+                highlightIntensity = 1.8f,
+                saturation = 1.35f,
+                shadowOpacity = 0.45f,
+            ),
+            shape,
+        )
     }
 
 /** 二维码位图(关于页扫码进仓库) */

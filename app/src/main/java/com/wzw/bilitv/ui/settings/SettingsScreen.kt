@@ -130,6 +130,29 @@ fun SettingsScreen(
             )
         }
 
+        SectionTitle("音质")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            var aq by remember { mutableStateOf(SettingsStore.audioQuality) }
+            com.wzw.bilitv.data.player.AudioQuality.options.forEach { o ->
+                val sel = aq == o.id
+                val focus = rememberTvFocus()
+                Surface(
+                    onClick = { aq = o.id; SettingsStore.audioQuality = o.id },
+                    modifier = focus.modifier,
+                    border = focus.border,
+                    color = if (sel) BiliPalette.Accent else BiliPalette.SurfaceHi,
+                    shape = RoundedCornerShape(8.dp),
+                ) {
+                    Text(
+                        o.label,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        color = if (sel) Color.White else BiliPalette.TextPri,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
+
         SectionTitle("弹幕")
         val focusDm = rememberTvFocus()
         Surface(
