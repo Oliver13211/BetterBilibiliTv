@@ -37,6 +37,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.wzw.bilitv.data.api.ApiClient
+import com.wzw.bilitv.data.feed.FeedCache
+import com.wzw.bilitv.data.feed.PlayItem
 import com.wzw.bilitv.data.api.BiliUrls
 import com.wzw.bilitv.data.api.SeasonEp
 import com.wzw.bilitv.data.api.SeasonInfo
@@ -61,6 +63,19 @@ fun PgcDetailScreen(
     LaunchedEffect(seasonId) {
         loading = true
         info = runCatching { ApiClient.api.season(seasonId).result }.getOrNull()
+        // 切换列表上下文化: 本季全部集(有限, 进来出来)
+        val eps = info?.episodes.orEmpty()
+        if (eps.isNotEmpty()) {
+            FeedCache.playlist = eps.mapIndexed { i, ep ->
+                PlayItem(
+                    ep.aid,
+                    ep.cid,
+                    ep.longTitle.ifBlank { ep.title.ifBlank { "EP${i + 1}" } },
+                    info?.seasonTitle.orEmpty(),
+                )
+            }
+            FeedCache.playlistLabel = info?.seasonTitle ?: "剧集"
+        }
         loading = false
     }
 

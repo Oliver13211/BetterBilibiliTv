@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wzw.bilitv.data.api.ApiClient
+import com.wzw.bilitv.data.feed.FeedCache
+import com.wzw.bilitv.data.feed.PlayItem
 import com.wzw.bilitv.data.api.ApiResponse
 import com.wzw.bilitv.data.api.FollowingCache
 import com.wzw.bilitv.data.api.ViewInfo
@@ -94,6 +96,10 @@ fun DetailScreen(
 
     val v = info
     val pages = v?.pages ?: emptyList()
+    // 单视频有分批: 写parts, 播放器菜单单独一行"分批", 不和切换列表混
+    FeedCache.parts = if (pages.size > 1) {
+        pages.map { PlayItem(aid, it.cid, it.part.ifBlank { "P" }) }
+    } else emptyList()
 
     Column(
         modifier = Modifier

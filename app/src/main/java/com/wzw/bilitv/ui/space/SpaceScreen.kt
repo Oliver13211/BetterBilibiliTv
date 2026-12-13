@@ -35,6 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.wzw.bilitv.data.api.ApiClient
+import com.wzw.bilitv.data.feed.FeedCache
+import com.wzw.bilitv.data.feed.PlayItem
 import com.wzw.bilitv.data.api.BiliUrls
 import com.wzw.bilitv.data.api.SpaceVideo
 import com.wzw.bilitv.data.api.UpCard
@@ -69,6 +71,11 @@ fun SpaceScreen(
             }
             list.orEmpty()
         }.getOrNull().orEmpty()
+        // 切换列表上下文化: 该UP全部视频(有限)
+        if (videos.isNotEmpty()) {
+            FeedCache.playlist = videos.map { PlayItem(it.aid, 0L, it.title, "${it.play}次播放") }
+            FeedCache.playlistLabel = "UP的视频"
+        }
         loading = false
     }
 

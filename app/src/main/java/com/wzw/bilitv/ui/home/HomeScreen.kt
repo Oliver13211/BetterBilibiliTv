@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +68,7 @@ import com.wzw.bilitv.data.api.BiliUrls
 import com.wzw.bilitv.data.api.NavData
 import com.wzw.bilitv.data.api.VideoCard
 import com.wzw.bilitv.data.feed.FeedCache
+import com.wzw.bilitv.data.feed.PlayItem
 import com.wzw.bilitv.data.player.PlayerRepo
 import com.wzw.bilitv.data.settings.SettingsStore
 import com.wzw.bilitv.ui.components.BiliPalette
@@ -107,18 +110,43 @@ fun HomeScreen(
     val glassBackdrop = rememberGlassBackdrop()
     val scope = rememberCoroutineScope()
 
-    suspend fun loadFeed() {
-        val list = runCatching { ApiClient.api.popular(if (speed) 12 else 24).data?.list }.getOrNull()
+    var feedPn by remember { mutableStateOf(1) }
+    var feedLoadingMore by remember { mutableStateOf(false) }
+
+    suspend fun loadFeed(append: Boolean = false) {
+        val pn = if (append) feedPn + 1 else 1
+        val list = runCatching {
+            ApiClient.api.popular(if (speed) 12 else 24, pn).data?.list
+        }.getOrNull()
         if (list != null) {
             val keepAid = videos.getOrNull(selectedIndex)?.aid
-            videos = list
+            videos = if (append) {
+                videos + list.filter { nv -> videos.none { it.aid == nv.aid } }
+            } else {
+                list
+            }
+            feedPn = pn
             feedFailed = false
-            val idx = list.indexOfFirst { it.aid == keepAid }
-            if (idx >= 0) selectedIndex = idx
-        } else {
+            if (!append) {
+                val idx = videos.indexOfFirst { it.aid == keepAid }
+                if (idx >= 0) selectedIndex = idx
+            }
+            FeedCache.videos = videos
+            // 切换列表上下文化: 推荐页 = 无尽加载的推荐流
+            FeedCache.playlist = videos.map {
+                PlayItem(it.aid, it.cid, it.title, "${it.owner.name} · ${it.tname}")
+            }
+            FeedCache.playlistLabel = "推荐"
+        } else if (!append) {
             feedFailed = true
         }
-        FeedCache.videos = videos
+    }
+
+    suspend fun loadMore() {
+        if (feedLoadingMore) return
+        feedLoadingMore = true
+        loadFeed(append = true)
+        feedLoadingMore = false
     }
 
     LaunchedEffect(Unit) {
@@ -130,7 +158,7 @@ fun HomeScreen(
     LaunchedEffect(Unit) {
         while (true) {
             kotlinx.coroutines.delay(60_000)
-            if (channel == null && !speed) loadFeed()
+            if (channel == null && !speed && feedPn == 1) loadFeed()
         }
     }
 
@@ -157,6 +185,16 @@ fun HomeScreen(
             listVisible = true
             idleKey++
         }
+    }
+
+    // 无尽加载: 列表滚到底部附近就追加下一页推荐
+    val listState = rememberLazyListState()
+    val nearEnd by derivedStateOf {
+        val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+        videos.isNotEmpty() && last >= videos.size - 4
+    }
+    LaunchedEffect(nearEnd) {
+        if (nearEnd) loadMore()
     }
 
     // 闲置5秒列表退去
@@ -355,6 +393,7 @@ fun HomeScreen(
                         shape = RoundedCornerShape(12.dp),
                     ) {
                         LazyColumn(
+                            state = listState,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(8.dp),

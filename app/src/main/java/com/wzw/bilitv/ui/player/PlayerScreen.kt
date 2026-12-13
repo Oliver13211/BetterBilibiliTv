@@ -50,6 +50,7 @@ import com.wzw.bilitv.data.api.ApiClient
 import com.wzw.bilitv.data.danmaku.DanmakuItem
 import com.wzw.bilitv.data.danmaku.DanmakuRepo
 import com.wzw.bilitv.data.feed.FeedCache
+import com.wzw.bilitv.data.feed.PlayItem
 import com.wzw.bilitv.data.player.KeyBus
 import com.wzw.bilitv.data.player.PlayerRepo
 import com.wzw.bilitv.data.player.Quality
@@ -94,21 +95,31 @@ fun PlayerScreen(
     var posMs by remember { mutableStateOf(0L) }
     var durMs by remember { mutableStateOf(0L) }
 
-    // 快速切换视频: 播放列表(首页feed) + 当前索引
-    val playlist = FeedCache.videos
-    val curIndex = playlist.indexOfFirst { it.aid == curAid }
+    // 快速切换视频: 上下文化播放列表(从哪个页面进来就是哪个页面的列表)
+    val playlist = FeedCache.playlist
+    val curIndex = playlist.indexOfFirst { it.aid == curAid && it.cid == curCid }
+        .takeIf { it >= 0 }
+        ?: playlist.indexOfFirst { it.aid == curAid }
     val canZap = playlist.size > 1 && curIndex >= 0
+
+    // 有些列表(如UP视频)只有aid没有cid: 播之前查一次
+    suspend fun resolveCid(aid: Long): Long =
+        runCatching { ApiClient.api.view(aid).data?.pages?.firstOrNull()?.cid }
+            .getOrNull() ?: 0L
 
     fun zap(delta: Int) {
         if (!canZap) return
         val next = (curIndex + delta).coerceIn(0, playlist.lastIndex)
         if (next == curIndex) return
         val v = playlist[next]
-        if (v.cid == 0L) return
-        curAid = v.aid
-        curCid = v.cid
-        errorMsg = null
-        statusMsg = "▶ ${v.title}"
+        scope.launch {
+            val c = if (v.cid != 0L) v.cid else resolveCid(v.aid)
+            if (c == 0L) return@launch
+            curAid = v.aid
+            curCid = c
+            errorMsg = null
+            statusMsg = "▶ ${v.title}"
+        }
     }
 
     // 弹幕拉取(按cid)
@@ -355,14 +366,27 @@ fun PlayerScreen(
                 },
                 playlist = playlist,
                 curIndex = curIndex,
+                curCid = curCid,
                 onSwitchTo = { index ->
                     val v = playlist.getOrNull(index) ?: return@PlayerMenu
                     menuOpen = false
-                    if (v.cid != 0L && v.aid != curAid) {
-                        curAid = v.aid
-                        curCid = v.cid
+                    if (v.aid != curAid || v.cid != curCid) {
+                        scope.launch {
+                            val c = if (v.cid != 0L) v.cid else resolveCid(v.aid)
+                            if (c == 0L) return@launch
+                            curAid = v.aid
+                            curCid = c
+                            errorMsg = null
+                            statusMsg = "▶ ${v.title}"
+                        }
+                    }
+                },
+                onSwitchPart = { c ->
+                    menuOpen = false
+                    if (c != curCid) {
+                        curCid = c
                         errorMsg = null
-                        statusMsg = "▶ ${v.title}"
+                        statusMsg = "▶ P${FeedCache.parts.indexOfFirst { it.cid == c } + 1}"
                     }
                 },
                 onClose = { menuOpen = false },
@@ -386,9 +410,11 @@ private fun PlayerMenu(
     onDanmakuToggle: () -> Unit,
     speed: Float,
     onSpeed: (Float) -> Unit,
-    playlist: List<VideoCard>,
+    playlist: List<PlayItem>,
     curIndex: Int,
+    curCid: Long,
     onSwitchTo: (Int) -> Unit,
+    onSwitchPart: (Long) -> Unit,
     onClose: () -> Unit,
     glassBackdrop: GlassBackdrop?,
 ) {
@@ -483,6 +509,24 @@ private fun PlayerMenu(
                                 label = v.title,
                                 selected = i == curIndex,
                                 onClick = { onSwitchTo(i) },
+                            )
+                        }
+                    }
+                }
+
+                // 单视频的分批(多P): 单独一行, 不和切换列表混
+                if (FeedCache.parts.size > 1) {
+                    Spacer(Modifier.height(8.dp))
+                    MenuSectionTitle("分批 (${FeedCache.parts.size}P)")
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FeedCache.parts.forEachIndexed { i, p ->
+                            MenuChip(
+                                label = "P${i + 1}",
+                                selected = p.cid == curCid,
+                                onClick = { onSwitchPart(p.cid) },
                             )
                         }
                     }

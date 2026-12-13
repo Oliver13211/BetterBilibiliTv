@@ -45,7 +45,13 @@
 ## 代码约定
 
 - 中文注释、中文文案，写得像人话，别写八股。面向用户的文字（免责声明、提示）尤其要像人。
-- 配色/字体走 `BiliPalette`（ui/components/TvFocus.kt）。
+- 配色/字体走 `BiliPalette`（ui/components/TvFocus.kt）。**注意 Accent/Bg 是
+  getter**，跟 `ThemeState`（莫奈取色，用户可在设置页换强调色/背景色）走，
+  别把它们当常量缓存。
+- logo 走 `BiliLogo()`（Canvas 自绘小电视），开屏 `SplashScreen` 也用它；
+  别再造第二个 logo。开屏和关于页有 "made with ❤️ and Qwen4 35b a3b" 署名，别删。
+- 播放器设置菜单在**屏幕下方**（底部玻璃功能条，chip 横排），不是右侧面板——
+  这是云视听小电视的布局，别改回去。
 - 封面一律走 `CoverImage()`：普通档加载真图，极速档自动换渐变占位+标题首字，别直接塞
   AsyncImage。收藏夹封面用 `StackedCovers()`（5 张最新封面卡片堆叠）。
 - 玻璃效果走 `glassPanel(backdrop, shape)`，底层是开源库 **vitro**（Apache-2.0，
