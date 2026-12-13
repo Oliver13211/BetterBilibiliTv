@@ -425,15 +425,18 @@ private fun PlayerMenu(
 
     Box(modifier = Modifier.fillMaxSize()) {
         // 底部菜单(云视听小电视式: 功能条在屏幕下方, 不挡画面)
-        Surface(
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 16.dp)
-                .glassPanel(glassBackdrop, RoundedCornerShape(16.dp)),
-            color = Color.Transparent,
-            shape = RoundedCornerShape(16.dp),
+                .padding(horizontal = 24.dp, vertical = 16.dp),
         ) {
+            // 玻璃装饰层垫底, chip在玻璃上面才点得动
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .glassPanel(glassBackdrop, RoundedCornerShape(16.dp)),
+            )
             Column(modifier = Modifier.padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

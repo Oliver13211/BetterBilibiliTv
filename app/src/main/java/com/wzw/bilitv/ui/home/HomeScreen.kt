@@ -295,19 +295,24 @@ fun HomeScreen(
         }
 
         // 顶栏(半透明渐变底)
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .fillMaxWidth()
-                .then(
-                    // 分区视图时顶栏实底, 视频不穿过来
-                    if (channel != null) Modifier.background(BiliPalette.Bg)
-                    else Modifier.glassPanel(glassBackdrop, RoundedCornerShape(0.dp)),
-                )
-                .padding(horizontal = 24.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        Box(modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()) {
+            // 玻璃做装饰层垫在内容下面: vitro玻璃节点会抢tap,
+            // 挂在可点容器上整块点不动(踩过坑)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (channel != null) Modifier.background(BiliPalette.Bg)
+                        else Modifier.glassPanel(glassBackdrop, RoundedCornerShape(0.dp)),
+                    ),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -352,8 +357,9 @@ fun HomeScreen(
             IconButton(onClick = { scope.launch { loadFeed() } }) {
                 Icon(Icons.Filled.Refresh, contentDescription = "刷新推荐")
             }
-            IconButton(onClick = onSearch) {
-                Icon(Icons.Filled.Search, contentDescription = "搜索")
+                IconButton(onClick = onSearch) {
+                    Icon(Icons.Filled.Search, contentDescription = "搜索")
+                }
             }
         }
 
@@ -383,15 +389,17 @@ fun HomeScreen(
 
                 if (channel == null) {
                     // 左半栏半透明列表
-                    Surface(
+                    Box(
                         modifier = Modifier
                             .width(430.dp)
                             .fillMaxHeight()
-                            .padding(start = 16.dp, top = 8.dp, bottom = 16.dp)
-                            .glassPanel(glassBackdrop, RoundedCornerShape(12.dp)),
-                        color = Color.Transparent,
-                        shape = RoundedCornerShape(12.dp),
+                            .padding(start = 16.dp, top = 8.dp, bottom = 16.dp),
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .glassPanel(glassBackdrop, RoundedCornerShape(12.dp)),
+                        )
                         LazyColumn(
                             state = listState,
                             modifier = Modifier

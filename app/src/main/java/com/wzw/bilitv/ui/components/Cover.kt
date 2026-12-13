@@ -120,6 +120,8 @@ fun Modifier.glassPanel(backdrop: GlassBackdrop?, shape: CornerBasedShape): Modi
                 highlightIntensity = 1.8f,
                 saturation = 1.35f,
                 shadowOpacity = 0.45f,
+                // 关键: 玻璃默认interactive会抢tap做按压反馈, 关掉否则整块点不动
+                isInteractive = false,
             ),
             shape,
         )

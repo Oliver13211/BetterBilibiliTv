@@ -107,9 +107,6 @@ fun DetailScreen(
             .padding(24.dp)
             .verticalScroll(rememberScrollState()),
     ) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-        }
         Text(v?.title ?: "加载中…", style = MaterialTheme.typography.headlineSmall)
         Text(
             text = v?.let { "UP: ${it.owner.name}  ·  ${it.stat.view}次播放  ·  点按进UP主页" } ?: "",

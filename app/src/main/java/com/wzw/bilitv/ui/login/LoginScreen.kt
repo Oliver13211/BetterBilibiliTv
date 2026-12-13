@@ -80,12 +80,6 @@ fun LoginScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier.align(Alignment.Start),
-        ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-        }
         Text("扫码登录", style = MaterialTheme.typography.headlineMedium)
         Text(
             text = "用手机 B站 App 扫描二维码登录（大会员账号）",

@@ -86,9 +86,6 @@ fun PgcDetailScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-            }
             Text(
                 text = info?.seasonTitle ?: "单季详情",
                 style = MaterialTheme.typography.titleLarge,

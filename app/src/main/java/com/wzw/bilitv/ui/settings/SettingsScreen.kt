@@ -58,9 +58,6 @@ fun SettingsScreen(
             .padding(24.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-            }
             Text("设置", style = MaterialTheme.typography.headlineSmall)
         }
 
@@ -355,9 +352,6 @@ private fun SectionTitle(text: String) {
 fun AboutScreen(onBack: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-            }
             Text("关于", style = MaterialTheme.typography.headlineSmall)
         }
         Text(

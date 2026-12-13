@@ -1,5 +1,6 @@
 package com.wzw.bilitv.ui.mine
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -97,9 +98,6 @@ fun MineScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-            }
             if (loading) {
                 CircularProgressIndicator(modifier = Modifier.size(28.dp))
             } else if (navInfo?.isLogin != true) {
@@ -311,9 +309,6 @@ fun HistoryAllScreen(
             .padding(horizontal = 24.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-            }
             Text("全部历史", style = MaterialTheme.typography.headlineSmall)
         }
         OutlinedTextField(
@@ -363,6 +358,9 @@ fun FavAllScreen(
         folders = runCatching { ApiClient.api.favFolders().data }.getOrNull().orEmpty()
         loading = false
     }
+
+    // 遥控器BACK接管双态返回: 文件夹打开时BACK回列表, 而不是退出页面
+    BackHandler(enabled = openFolder != null) { openFolder = null }
     LaunchedEffect(openFolder?.fid) {
         val f = openFolder ?: return@LaunchedEffect
         resources = runCatching { ApiClient.api.favResources(f.fid).data?.medias }
@@ -376,11 +374,6 @@ fun FavAllScreen(
             .padding(horizontal = 24.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = {
-                if (openFolder != null) openFolder = null else onBack()
-            }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-            }
             Text(
                 openFolder?.let { "收藏: ${it.name}" } ?: "全部收藏",
                 style = MaterialTheme.typography.headlineSmall,
