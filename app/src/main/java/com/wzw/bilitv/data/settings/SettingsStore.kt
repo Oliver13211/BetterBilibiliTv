@@ -20,6 +20,11 @@ object SettingsStore {
         get() = sp().getBoolean("danmaku_auto", true)
         set(v) = sp().edit().putBoolean("danmaku_auto", v).apply()
 
+    /** 液态玻璃效果开关(新手引导或设置里选) */
+    var glassEffect: Boolean
+        get() = sp().getBoolean("glass_effect", true)
+        set(v) = sp().edit().putBoolean("glass_effect", v).apply()
+
     /** 极速档: 去封面/右侧详情/保守加载(新手引导或设置里选) */
     var speedMode: Boolean
         get() = sp().getBoolean("speed_mode", false)

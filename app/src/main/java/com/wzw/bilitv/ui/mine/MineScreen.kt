@@ -41,6 +41,7 @@ import com.wzw.bilitv.data.api.FavResource
 import com.wzw.bilitv.data.api.HistoryItem
 import com.wzw.bilitv.data.api.NavData
 import com.wzw.bilitv.ui.components.BiliPalette
+import com.wzw.bilitv.ui.components.CoverImage
 import com.wzw.bilitv.ui.components.coverModel
 import com.wzw.bilitv.ui.components.rememberTvFocus
 
@@ -240,14 +241,7 @@ private fun ListRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AsyncImage(
-                model = coverUrl,
-                contentDescription = title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(width = 128.dp, height = 76.dp)
-                    .clip(RoundedCornerShape(6.dp)),
-            )
+            CoverImage(coverUrl, title, Modifier.size(width = 128.dp, height = 76.dp), RoundedCornerShape(6.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,

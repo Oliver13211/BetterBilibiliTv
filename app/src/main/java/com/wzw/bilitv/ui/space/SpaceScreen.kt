@@ -40,6 +40,7 @@ import com.wzw.bilitv.data.api.SpaceVideo
 import com.wzw.bilitv.data.api.UpCard
 import com.wzw.bilitv.ui.components.BiliPalette
 import com.wzw.bilitv.ui.components.coverModel
+import com.wzw.bilitv.ui.components.CoverImage
 import com.wzw.bilitv.ui.components.rememberTvFocus
 
 /**
@@ -183,14 +184,7 @@ private fun SpaceVideoRow(v: SpaceVideo, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AsyncImage(
-            model = coverModel(v.pic),
-            contentDescription = v.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(width = 140.dp, height = 88.dp)
-                .clip(RoundedCornerShape(8.dp)),
-        )
+        CoverImage(v.pic, v.title, Modifier.size(width = 140.dp, height = 88.dp))
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(4.dp),

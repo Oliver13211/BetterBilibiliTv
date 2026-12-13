@@ -53,6 +53,7 @@ import com.wzw.bilitv.data.player.PlayerRepo
 import com.wzw.bilitv.data.player.Quality
 import com.wzw.bilitv.ui.components.BiliPalette
 import com.wzw.bilitv.ui.components.DanmakuLayer
+import com.wzw.bilitv.ui.components.glassPanel
 import com.wzw.bilitv.ui.components.rememberTvFocus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -407,8 +408,11 @@ private fun PlayerMenu(
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
                 .width(400.dp)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            color = BiliPalette.Panel,
+                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .glassPanel(RoundedCornerShape(16.dp)),
+            color = if (com.wzw.bilitv.data.settings.SettingsStore.glassEffect)
+                Color.Transparent
+            else BiliPalette.Panel,
             shape = RoundedCornerShape(16.dp),
         ) {
             Column(

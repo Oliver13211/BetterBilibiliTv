@@ -3,6 +3,8 @@ package com.wzw.bilitv.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -40,6 +42,7 @@ fun SettingsScreen(
 ) {
     var qn by remember { mutableStateOf(SettingsStore.defaultQn) }
     var dmAuto by remember { mutableStateOf(SettingsStore.danmakuAuto) }
+    var glass by remember { mutableStateOf(com.wzw.bilitv.data.settings.SettingsStore.glassEffect) }
     var channels by remember { mutableStateOf(SettingsStore.channels) }
 
     Column(
@@ -101,6 +104,26 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
+
+        SectionTitle("效果")
+        val focusGlass = rememberTvFocus()
+        Surface(
+            onClick = {
+                com.wzw.bilitv.data.settings.SettingsStore.glassEffect =
+                    !com.wzw.bilitv.data.settings.SettingsStore.glassEffect
+                glass = !glass
+            },
+            modifier = Modifier.fillMaxWidth().then(focusGlass.modifier),
+            border = focusGlass.border,
+            color = BiliPalette.Surface,
+            shape = RoundedCornerShape(10.dp),
+        ) {
+            Text(
+                "液态玻璃效果: ${if (glass) "开" else "关"}",
+                modifier = Modifier.padding(14.dp),
+                color = BiliPalette.TextPri,
+            )
         }
 
         SectionTitle("弹幕")
@@ -269,5 +292,30 @@ fun AboutScreen(onBack: () -> Unit) {
             color = BiliPalette.TextSec,
             modifier = Modifier.padding(top = 16.dp),
         )
+        Spacer(Modifier.height(24.dp))
+        Text(
+            "作者邮箱反馈",
+            style = MaterialTheme.typography.titleMedium,
+            color = BiliPalette.TextPri,
+        )
+        var copied by remember { mutableStateOf(false) }
+        val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+        val focusMail = rememberTvFocus()
+        Surface(
+            onClick = {
+                clipboard.setText(androidx.compose.ui.text.AnnotatedString("2995306790@qq.com"))
+                copied = true
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).then(focusMail.modifier),
+            border = focusMail.border,
+            color = BiliPalette.Surface,
+            shape = RoundedCornerShape(10.dp),
+        ) {
+            Text(
+                if (copied) "已复制: 2995306790@qq.com" else "2995306790@qq.com (点按复制)",
+                modifier = Modifier.padding(14.dp),
+                color = BiliPalette.Accent,
+            )
+        }
     }
 }

@@ -131,9 +131,12 @@ private fun MergedDisclaimer(
     }
 }
 
-/** 质量档位选择: 普通档(完整体验) / 极速档(低负载) */
+/** 质量档位选择 + 液态玻璃开关 → 确认 */
 @Composable
 private fun TierChoice(onChosen: (Boolean) -> Unit) {
+    var speed by remember { mutableStateOf(false) }
+    var chosen by remember { mutableStateOf(false) }
+    var glass by remember { mutableStateOf(SettingsStore.glassEffect) }
     Text(
         "选择质量档位",
         style = MaterialTheme.typography.titleLarge,
@@ -150,14 +153,47 @@ private fun TierChoice(onChosen: (Boolean) -> Unit) {
         TierCard(
             modifier = Modifier.weight(1f),
             title = "普通档",
+            selected = chosen && !speed,
             lines = listOf("封面海报全载", "推荐页右侧实时预览", "完整加载策略"),
-            onClick = { onChosen(false) },
+            onClick = { speed = false; chosen = true },
         )
         TierCard(
             modifier = Modifier.weight(1f),
             title = "极速档",
-            lines = listOf("不加载封面图", "右侧改显详情文字", "保守加载·弱机流畅"),
-            onClick = { onChosen(true) },
+            selected = chosen && speed,
+            lines = listOf("封面占位不加载图", "右侧改显详情文字", "保守加载·弱机流畅"),
+            onClick = { speed = true; chosen = true },
+        )
+    }
+    Spacer(Modifier.height(20.dp))
+    val focusGlass = rememberTvFocus()
+    Surface(
+        onClick = { glass = !glass; SettingsStore.glassEffect = glass },
+        modifier = Modifier.fillMaxWidth().then(focusGlass.modifier),
+        border = focusGlass.border,
+        color = BiliPalette.Surface,
+        shape = RoundedCornerShape(10.dp),
+    ) {
+        Text(
+            "液态玻璃效果: ${if (glass) "开" else "关"}",
+            modifier = Modifier.padding(14.dp),
+            color = BiliPalette.TextPri,
+        )
+    }
+    Spacer(Modifier.height(16.dp))
+    val focusGo = rememberTvFocus()
+    Surface(
+        onClick = { onChosen(speed) },
+        enabled = chosen,
+        modifier = focusGo.modifier,
+        border = focusGo.border,
+        color = if (chosen) BiliPalette.Accent else BiliPalette.SurfaceHi,
+        shape = RoundedCornerShape(10.dp),
+    ) {
+        Text(
+            if (chosen) "继续" else "先选一个档位",
+            modifier = Modifier.padding(horizontal = 40.dp, vertical = 12.dp),
+            color = if (chosen) Color.White else BiliPalette.TextSec,
         )
     }
 }
@@ -167,6 +203,7 @@ private fun TierCard(
     modifier: Modifier = Modifier,
     title: String,
     lines: List<String>,
+    selected: Boolean = false,
     onClick: () -> Unit,
 ) {
     val focus = rememberTvFocus()
@@ -174,7 +211,7 @@ private fun TierCard(
         onClick = onClick,
         modifier = modifier.then(focus.modifier),
         border = focus.border,
-        color = BiliPalette.Surface,
+        color = if (selected) BiliPalette.AccentDim else BiliPalette.Surface,
         shape = RoundedCornerShape(14.dp),
     ) {
         Column(modifier = Modifier.padding(20.dp)) {

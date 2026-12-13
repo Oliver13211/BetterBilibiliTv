@@ -64,6 +64,8 @@ import com.wzw.bilitv.data.player.PlayerRepo
 import com.wzw.bilitv.data.settings.SettingsStore
 import com.wzw.bilitv.ui.components.BiliPalette
 import com.wzw.bilitv.ui.components.coverModel
+import com.wzw.bilitv.ui.components.glassPanel
+import com.wzw.bilitv.ui.components.CoverImage
 import com.wzw.bilitv.ui.components.rememberTvFocus
 
 /**
@@ -197,7 +199,7 @@ fun HomeScreen(
                         .fillMaxWidth(0.5f)
                         .fillMaxHeight()
                         .padding(end = 24.dp, top = 120.dp, bottom = 24.dp)
-                        .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                        .glassPanel(RoundedCornerShape(12.dp))
                         .padding(20.dp),
                 ) {
                     Text(
@@ -254,7 +256,7 @@ fun HomeScreen(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
-                .background(Color.Black.copy(alpha = 0.45f))
+                .glassPanel(RoundedCornerShape(0.dp))
                 .padding(horizontal = 24.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -304,8 +306,11 @@ fun HomeScreen(
                         modifier = Modifier
                             .width(430.dp)
                             .fillMaxHeight()
-                            .padding(start = 16.dp, top = 110.dp, bottom = 16.dp),
-                        color = Color.Black.copy(alpha = 0.55f),
+                            .padding(start = 16.dp, top = 110.dp, bottom = 16.dp)
+                            .glassPanel(RoundedCornerShape(12.dp)),
+                        color = if (com.wzw.bilitv.data.settings.SettingsStore.glassEffect)
+                            Color.Transparent
+                        else Color.Black.copy(alpha = 0.55f),
                         shape = RoundedCornerShape(12.dp),
                     ) {
                         LazyColumn(
@@ -334,8 +339,11 @@ fun HomeScreen(
                     Surface(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(top = 110.dp),
-                        color = Color.Black.copy(alpha = 0.55f),
+                            .padding(top = 110.dp)
+                            .glassPanel(RoundedCornerShape(0.dp)),
+                        color = if (com.wzw.bilitv.data.settings.SettingsStore.glassEffect)
+                            Color.Transparent
+                        else Color.Black.copy(alpha = 0.55f),
                     ) {
                         ZoneGrid(category = channel!!, onOpenPgc = onOpenPgc)
                     }
@@ -383,13 +391,11 @@ private fun VideoRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            AsyncImage(
-                model = coverModel(video.pic),
-                contentDescription = video.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(width = 116.dp, height = 68.dp)
-                    .clip(RoundedCornerShape(6.dp)),
+            CoverImage(
+                video.pic,
+                video.title,
+                Modifier.size(width = 116.dp, height = 68.dp),
+                RoundedCornerShape(6.dp),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(

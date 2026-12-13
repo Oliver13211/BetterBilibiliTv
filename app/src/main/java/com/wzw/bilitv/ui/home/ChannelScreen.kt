@@ -41,6 +41,8 @@ import com.wzw.bilitv.data.api.ZoneFilter
 import com.wzw.bilitv.data.api.ZoneFilterValue
 import com.wzw.bilitv.ui.components.BiliPalette
 import com.wzw.bilitv.ui.components.coverModel
+import com.wzw.bilitv.ui.components.glassPanel
+import com.wzw.bilitv.ui.components.CoverImage
 import com.wzw.bilitv.ui.components.rememberTvFocus
 
 /** 分区频道定义(category id实测: 1番剧 2电影 3纪录片 4国创 5电视剧 6综艺) */
@@ -324,14 +326,7 @@ private fun PgcCardItem(c: PgcCard, onClick: () -> Unit) {
             color = Color.Transparent,
             shape = RoundedCornerShape(8.dp),
         ) {
-            AsyncImage(
-                model = coverModel(c.verticalUrl),
-                contentDescription = c.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(8.dp)),
-            )
+            CoverImage(c.verticalUrl, c.title, Modifier.fillMaxSize())
         }
         Text(
             text = c.title,
