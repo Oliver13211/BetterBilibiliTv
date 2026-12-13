@@ -20,6 +20,11 @@ object SettingsStore {
         get() = sp().getBoolean("danmaku_auto", true)
         set(v) = sp().edit().putBoolean("danmaku_auto", v).apply()
 
+    /** 极速档: 去封面/右侧详情/保守加载(新手引导或设置里选) */
+    var speedMode: Boolean
+        get() = sp().getBoolean("speed_mode", false)
+        set(v) = sp().edit().putBoolean("speed_mode", v).apply()
+
     /** 可见频道category id, 按用户排序 */
     var channels: List<Int>
         get() {

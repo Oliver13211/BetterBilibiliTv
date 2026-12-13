@@ -39,6 +39,7 @@ import com.wzw.bilitv.data.api.BiliUrls
 import com.wzw.bilitv.data.api.SpaceVideo
 import com.wzw.bilitv.data.api.UpCard
 import com.wzw.bilitv.ui.components.BiliPalette
+import com.wzw.bilitv.ui.components.coverModel
 import com.wzw.bilitv.ui.components.rememberTvFocus
 
 /**
@@ -183,7 +184,7 @@ private fun SpaceVideoRow(v: SpaceVideo, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
-            model = BiliUrls.img(v.pic),
+            model = coverModel(v.pic),
             contentDescription = v.title,
             contentScale = ContentScale.Crop,
             modifier = Modifier

@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,6 +63,7 @@ import com.wzw.bilitv.data.feed.FeedCache
 import com.wzw.bilitv.data.player.PlayerRepo
 import com.wzw.bilitv.data.settings.SettingsStore
 import com.wzw.bilitv.ui.components.BiliPalette
+import com.wzw.bilitv.ui.components.coverModel
 import com.wzw.bilitv.ui.components.rememberTvFocus
 
 /**
@@ -86,10 +89,11 @@ fun HomeScreen(
     var previewLoading by remember { mutableStateOf(false) }
     var idleKey by remember { mutableStateOf(0) }
 
+    val speed = SettingsStore.speedMode
     val previewPlayer = remember { PlayerRepo.createPlayer() }
 
     suspend fun loadFeed() {
-        val list = runCatching { ApiClient.api.popular(24).data?.list }.getOrNull()
+        val list = runCatching { ApiClient.api.popular(if (speed) 12 else 24).data?.list }.getOrNull()
         if (list != null) {
             val keepAid = videos.getOrNull(selectedIndex)?.aid
             videos = list
@@ -111,12 +115,13 @@ fun HomeScreen(
     LaunchedEffect(Unit) {
         while (true) {
             kotlinx.coroutines.delay(60_000)
-            if (channel == null) loadFeed()
+            if (channel == null && !speed) loadFeed()
         }
     }
 
-    // 选中变化 -> 全屏预览(低清快速起播)
+    // 选中变化 -> 全屏预览(低清快速起播); 极速档不预览
     LaunchedEffect(selectedIndex, videos.size) {
+        if (speed) return@LaunchedEffect
         val v = videos.getOrNull(selectedIndex) ?: return@LaunchedEffect
         if (v.cid == 0L) return@LaunchedEffect
         previewLoading = true
@@ -165,8 +170,8 @@ fun HomeScreen(
                 false
             },
     ) {
-        // 全屏视频
-        AndroidView(
+        // 全屏视频(极速档隐藏, 改显详情)
+        if (!speed) AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
                     useController = false
@@ -182,6 +187,45 @@ fun HomeScreen(
             update = { it.player = previewPlayer },
             modifier = Modifier.fillMaxSize(),
         )
+
+        // 极速档: 右侧详情面板(代替预览)
+        if (speed) {
+            videos.getOrNull(selectedIndex)?.let { v ->
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxWidth(0.5f)
+                        .fillMaxHeight()
+                        .padding(end = 24.dp, top = 120.dp, bottom = 24.dp)
+                        .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                        .padding(20.dp),
+                ) {
+                    Text(
+                        v.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = BiliPalette.TextPri,
+                        maxLines = 3,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "${v.owner.name} · ${v.tname}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BiliPalette.TextSec,
+                    )
+                    Text(
+                        "${v.stat.view}次播放",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BiliPalette.TextSec,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "极速档: 详情模式 · 设置可切回普通档",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BiliPalette.TextSec,
+                    )
+                }
+            }
+        }
 
         if (previewLoading) {
             CircularProgressIndicator(
@@ -340,7 +384,7 @@ private fun VideoRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             AsyncImage(
-                model = BiliUrls.img(video.pic),
+                model = coverModel(video.pic),
                 contentDescription = video.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

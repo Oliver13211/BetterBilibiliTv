@@ -77,6 +77,32 @@ fun SettingsScreen(
             }
         }
 
+        SectionTitle("质量档位")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            var speed by remember { mutableStateOf(com.wzw.bilitv.data.settings.SettingsStore.speedMode) }
+            listOf(false to "普通档", true to "极速档").forEach { (sp, name) ->
+                val sel = speed == sp
+                val focus = rememberTvFocus()
+                Surface(
+                    onClick = {
+                        speed = sp
+                        com.wzw.bilitv.data.settings.SettingsStore.speedMode = sp
+                    },
+                    modifier = focus.modifier,
+                    border = focus.border,
+                    color = if (sel) BiliPalette.Accent else BiliPalette.SurfaceHi,
+                    shape = RoundedCornerShape(8.dp),
+                ) {
+                    Text(
+                        name,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        color = if (sel) Color.White else BiliPalette.TextPri,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
+
         SectionTitle("弹幕")
         val focusDm = rememberTvFocus()
         Surface(

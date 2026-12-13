@@ -41,6 +41,7 @@ import com.wzw.bilitv.data.api.FavResource
 import com.wzw.bilitv.data.api.HistoryItem
 import com.wzw.bilitv.data.api.NavData
 import com.wzw.bilitv.ui.components.BiliPalette
+import com.wzw.bilitv.ui.components.coverModel
 import com.wzw.bilitv.ui.components.rememberTvFocus
 
 /**
@@ -136,7 +137,7 @@ fun MineScreen(
             SectionHead("观看历史", onOpenHistoryAll)
             history.take(5).forEach { h ->
                 ListRow(
-                    coverUrl = BiliUrls.img(h.cover),
+                    coverUrl = coverModel(h.cover),
                     title = h.title,
                     subtitle = buildString {
                         if (h.progress > 0) append("进度 ${h.progress}%")
@@ -153,7 +154,7 @@ fun MineScreen(
             SectionHead("我的收藏", onOpenFavAll)
             folders.take(5).forEach { f ->
                 ListRow(
-                    coverUrl = BiliUrls.img(f.cover),
+                    coverUrl = coverModel(f.cover),
                     title = f.name,
                     subtitle = "打开文件夹",
                     onClick = onOpenFavAll,
@@ -398,7 +399,7 @@ fun FavAllScreen(
                 query.isBlank() || it.title.contains(query, ignoreCase = true)
             }.forEach { r ->
                 ListRow(
-                    coverUrl = BiliUrls.img(r.cover),
+                    coverUrl = coverModel(r.cover),
                     title = r.title,
                     subtitle = r.intro.take(40),
                     onClick = { onOpenDetail(r.id) },

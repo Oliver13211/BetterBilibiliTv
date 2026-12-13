@@ -41,6 +41,7 @@ import com.wzw.bilitv.data.api.BiliUrls
 import com.wzw.bilitv.data.api.SeasonEp
 import com.wzw.bilitv.data.api.SeasonInfo
 import com.wzw.bilitv.ui.components.BiliPalette
+import com.wzw.bilitv.ui.components.coverModel
 import com.wzw.bilitv.ui.components.rememberTvFocus
 
 /**
@@ -107,7 +108,7 @@ fun PgcDetailScreen(
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 AsyncImage(
-                    model = BiliUrls.img(s.cover),
+                    model = coverModel(s.cover),
                     contentDescription = s.seasonTitle,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier

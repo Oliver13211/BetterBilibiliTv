@@ -40,6 +40,7 @@ import com.wzw.bilitv.data.api.PgcCard
 import com.wzw.bilitv.data.api.ZoneFilter
 import com.wzw.bilitv.data.api.ZoneFilterValue
 import com.wzw.bilitv.ui.components.BiliPalette
+import com.wzw.bilitv.ui.components.coverModel
 import com.wzw.bilitv.ui.components.rememberTvFocus
 
 /** 分区频道定义(category id实测: 1番剧 2电影 3纪录片 4国创 5电视剧 6综艺) */
@@ -123,8 +124,8 @@ fun ZoneGrid(
                 }
             }
         }
-        // 自适应ps: B站对部分分区大响应切流(截断), 失败折半重试
-        var ps = 20
+        // 自适应ps: B站对部分分区大响应切流(截断), 失败折半重试; 极速档更保守
+        var ps = if (com.wzw.bilitv.data.settings.SettingsStore.speedMode) 10 else 20
         var outcome = runCatching {
             ApiClient.api.zoneContent(
                 category = category, pn = page, ps = ps,
@@ -324,7 +325,7 @@ private fun PgcCardItem(c: PgcCard, onClick: () -> Unit) {
             shape = RoundedCornerShape(8.dp),
         ) {
             AsyncImage(
-                model = BiliUrls.img(c.verticalUrl),
+                model = coverModel(c.verticalUrl),
                 contentDescription = c.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

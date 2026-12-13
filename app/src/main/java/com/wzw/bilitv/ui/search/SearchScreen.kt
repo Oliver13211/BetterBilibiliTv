@@ -45,6 +45,7 @@ import com.wzw.bilitv.data.api.ApiClient
 import com.wzw.bilitv.data.api.BiliUrls
 import com.wzw.bilitv.data.api.SearchVideo
 import com.wzw.bilitv.ui.components.BiliPalette
+import com.wzw.bilitv.ui.components.coverModel
 import com.wzw.bilitv.ui.components.rememberTvFocus
 
 /**
@@ -239,7 +240,7 @@ private fun SearchResultCard(v: SearchVideo, onClick: () -> Unit) {
             shape = RoundedCornerShape(8.dp),
         ) {
             AsyncImage(
-                model = BiliUrls.img(v.pic),
+                model = coverModel(v.pic),
                 contentDescription = v.titleHtml,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
