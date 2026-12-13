@@ -54,6 +54,9 @@ import com.wzw.bilitv.data.player.Quality
 import com.wzw.bilitv.ui.components.BiliPalette
 import com.wzw.bilitv.ui.components.DanmakuLayer
 import com.wzw.bilitv.ui.components.glassPanel
+import io.github.itshedimisawi.vitro.GlassBackdrop
+import io.github.itshedimisawi.vitro.glassBackdrop
+import io.github.itshedimisawi.vitro.rememberGlassBackdrop
 import com.wzw.bilitv.ui.components.rememberTvFocus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -222,7 +225,8 @@ fun PlayerScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val glassBackdrop = rememberGlassBackdrop()
+    Box(modifier = Modifier.fillMaxSize().glassBackdrop(glassBackdrop)) {
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
@@ -336,6 +340,7 @@ fun PlayerScreen(
         // 半透明设置菜单(原版样式: 右侧面板, 视频保持可见)
         if (menuOpen) {
             PlayerMenu(
+                glassBackdrop = glassBackdrop,
                 currentQn = currentQn,
                 onQn = { newQn ->
                     menuOpen = false
@@ -396,6 +401,7 @@ private fun PlayerMenu(
     curIndex: Int,
     onSwitchTo: (Int) -> Unit,
     onClose: () -> Unit,
+    glassBackdrop: GlassBackdrop?,
 ) {
     val firstItemFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -409,10 +415,8 @@ private fun PlayerMenu(
                 .fillMaxHeight()
                 .width(400.dp)
                 .padding(horizontal = 20.dp, vertical = 16.dp)
-                .glassPanel(RoundedCornerShape(16.dp)),
-            color = if (com.wzw.bilitv.data.settings.SettingsStore.glassEffect)
-                Color.Transparent
-            else BiliPalette.Panel,
+                .glassPanel(glassBackdrop, RoundedCornerShape(16.dp)),
+            color = Color.Transparent,
             shape = RoundedCornerShape(16.dp),
         ) {
             Column(

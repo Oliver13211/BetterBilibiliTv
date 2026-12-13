@@ -6,14 +6,18 @@ plugins {
 
 android {
     namespace = "com.wzw.bilitv"
-    compileSdk = 34
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.wzw.bilitv"
         minSdk = 24
         targetSdk = 34
-        versionCode = 9
-        versionName = "0.6.2"
+        versionCode = 10
+        versionName = "0.7.0"
+        ndk {
+            // 32位包: 保留armeabi-v7a(另带64位与x86_64)
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
+        }
     }
 
     buildTypes {
@@ -25,11 +29,14 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     buildFeatures {
         compose = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 
@@ -59,5 +66,6 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.nanohttpd)
     implementation(libs.androidx.security.crypto)
+    implementation(libs.vitro)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

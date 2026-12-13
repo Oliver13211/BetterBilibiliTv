@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -30,7 +32,9 @@ import androidx.compose.ui.unit.dp
 import com.wzw.bilitv.data.player.Quality
 import com.wzw.bilitv.data.settings.SettingsStore
 import com.wzw.bilitv.ui.components.BiliPalette
+import com.wzw.bilitv.ui.components.makeQrBitmap
 import com.wzw.bilitv.ui.components.rememberTvFocus
+import androidx.compose.ui.graphics.asImageBitmap
 import com.wzw.bilitv.ui.home.ZONES
 
 /** 设置: 默认画质 / 弹幕自动开 / 频道管理 / 关于 / 从头开始 */
@@ -292,6 +296,35 @@ fun AboutScreen(onBack: () -> Unit) {
             color = BiliPalette.TextSec,
             modifier = Modifier.padding(top = 16.dp),
         )
+        Spacer(Modifier.height(24.dp))
+        Text(
+            "GitHub 项目",
+            style = MaterialTheme.typography.titleMedium,
+            color = BiliPalette.TextPri,
+        )
+        Text(
+            "Oliver13211 / BetterBilibiliTv",
+            style = MaterialTheme.typography.bodyMedium,
+            color = BiliPalette.Accent,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Row(
+            modifier = Modifier.padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            val qr = remember { makeQrBitmap("https://github.com/Oliver13211/BetterBilibiliTv") }
+            Image(
+                bitmap = qr.asImageBitmap(),
+                contentDescription = "GitHub仓库二维码",
+                modifier = Modifier.size(140.dp),
+            )
+            Text(
+                "手机扫码进仓库主页\nReleases 里可直接下 APK",
+                style = MaterialTheme.typography.bodySmall,
+                color = BiliPalette.TextSec,
+            )
+        }
         Spacer(Modifier.height(24.dp))
         Text(
             "作者邮箱反馈",

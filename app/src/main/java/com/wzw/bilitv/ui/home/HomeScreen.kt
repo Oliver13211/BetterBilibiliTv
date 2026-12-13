@@ -67,6 +67,8 @@ import com.wzw.bilitv.ui.components.coverModel
 import com.wzw.bilitv.ui.components.glassPanel
 import com.wzw.bilitv.ui.components.CoverImage
 import com.wzw.bilitv.ui.components.rememberTvFocus
+import io.github.itshedimisawi.vitro.glassBackdrop
+import io.github.itshedimisawi.vitro.rememberGlassBackdrop
 
 /**
  * 首页(云视听小电视式): 视频全屏播放选中项, 左半栏半透明列表浮层;
@@ -93,6 +95,7 @@ fun HomeScreen(
 
     val speed = SettingsStore.speedMode
     val previewPlayer = remember { PlayerRepo.createPlayer() }
+    val glassBackdrop = rememberGlassBackdrop()
 
     suspend fun loadFeed() {
         val list = runCatching { ApiClient.api.popular(if (speed) 12 else 24).data?.list }.getOrNull()
@@ -127,9 +130,15 @@ fun HomeScreen(
         val v = videos.getOrNull(selectedIndex) ?: return@LaunchedEffect
         if (v.cid == 0L) return@LaunchedEffect
         previewLoading = true
-        kotlinx.coroutines.delay(200)
+        // 1秒悬停防抖: 连按方向键时旧协程被取消, 停手1秒才起播, 不卡爆电视
+        kotlinx.coroutines.delay(1_000)
         PlayerRepo.load(previewPlayer, v.aid, v.cid, 64) { }
         previewLoading = false
+    }
+
+    // 切分区频道: 停推荐预览(别在后台出声); 回推荐: 恢复
+    LaunchedEffect(channel) {
+        if (channel != null) previewPlayer.pause() else previewPlayer.play()
     }
 
     // 任意按键唤回列表(Activity级兜底, PlayerView抢焦点时Compose收不到)
@@ -158,6 +167,7 @@ fun HomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .glassBackdrop(glassBackdrop)
             .pointerInput(Unit) {
                 detectTapGestures {
                     listVisible = true
@@ -199,7 +209,7 @@ fun HomeScreen(
                         .fillMaxWidth(0.5f)
                         .fillMaxHeight()
                         .padding(end = 24.dp, top = 120.dp, bottom = 24.dp)
-                        .glassPanel(RoundedCornerShape(12.dp))
+                        .glassPanel(glassBackdrop, RoundedCornerShape(12.dp))
                         .padding(20.dp),
                 ) {
                     Text(
@@ -256,7 +266,7 @@ fun HomeScreen(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
-                .glassPanel(RoundedCornerShape(0.dp))
+                .glassPanel(glassBackdrop, RoundedCornerShape(0.dp))
                 .padding(horizontal = 24.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -306,11 +316,9 @@ fun HomeScreen(
                         modifier = Modifier
                             .width(430.dp)
                             .fillMaxHeight()
-                            .padding(start = 16.dp, top = 110.dp, bottom = 16.dp)
-                            .glassPanel(RoundedCornerShape(12.dp)),
-                        color = if (com.wzw.bilitv.data.settings.SettingsStore.glassEffect)
-                            Color.Transparent
-                        else Color.Black.copy(alpha = 0.55f),
+                            .padding(start = 16.dp, top = 8.dp, bottom = 16.dp)
+                            .glassPanel(glassBackdrop, RoundedCornerShape(12.dp)),
+                        color = Color.Transparent,
                         shape = RoundedCornerShape(12.dp),
                     ) {
                         LazyColumn(
@@ -339,11 +347,9 @@ fun HomeScreen(
                     Surface(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(top = 110.dp)
-                            .glassPanel(RoundedCornerShape(0.dp)),
-                        color = if (com.wzw.bilitv.data.settings.SettingsStore.glassEffect)
-                            Color.Transparent
-                        else Color.Black.copy(alpha = 0.55f),
+                            .padding(top = 8.dp)
+                            .glassPanel(glassBackdrop, RoundedCornerShape(0.dp)),
+                        color = Color.Transparent,
                     ) {
                         ZoneGrid(category = channel!!, onOpenPgc = onOpenPgc)
                     }

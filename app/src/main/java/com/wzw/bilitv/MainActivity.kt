@@ -15,7 +15,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             BiliTvTheme {
-                AppNav()
+                // 应用恒为暗色: 玻璃材质跟随暗色材料(否则系统亮色主题下玻璃发灰)
+                androidx.compose.runtime.CompositionLocalProvider(
+                    io.github.itshedimisawi.vitro.LocalGlassDarkTheme provides true,
+                ) {
+                    AppNav()
+                }
             }
         }
     }

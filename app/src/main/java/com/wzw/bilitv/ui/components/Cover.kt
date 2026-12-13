@@ -1,17 +1,18 @@
 package com.wzw.bilitv.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -20,6 +21,9 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.wzw.bilitv.data.api.BiliUrls
 import com.wzw.bilitv.data.settings.SettingsStore
+import io.github.itshedimisawi.vitro.Glass
+import io.github.itshedimisawi.vitro.GlassBackdrop
+import io.github.itshedimisawi.vitro.glassEffect
 
 /**
  * 封面图model: 极速档返回null(Coil不加载图, 弱机省解码/带宽)。
@@ -69,19 +73,60 @@ fun CoverImage(
 }
 
 /**
- * 液态玻璃面板效果(自实现, 开源玻璃拟态风格):
- * 半透明白渐变 + 镜面外描边 + 内高光, 开关=SettingsStore.glassEffect。
- * 说明: 视频层为SurfaceView, Compose无法对其backdrop blur, 故玻璃感
- * 由半透明+镜面边实现(电视上视觉等效)。
+ * 收藏夹封面: 用最新5个视频封面像卡片一样堆叠(错位+微旋转, 最新在最上层)。
+ * 极速档不展示封面, 走占位。
  */
-fun Modifier.glassPanel(shape: Shape = RoundedCornerShape(12.dp)): Modifier = composed {
-    if (!SettingsStore.glassEffect) return@composed this
-    this
-        .background(
-            Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.04f)),
-            ),
-            shape,
-        )
-        .border(1.dp, Color.White.copy(alpha = 0.30f), shape)
+@Composable
+fun StackedCovers(covers: List<String>, title: String, modifier: Modifier) {
+    if (SettingsStore.speedMode || covers.isEmpty()) {
+        CoverImage(null, title, modifier)
+        return
+    }
+    Box(modifier) {
+        val shown = covers.take(5)
+        // 从最底层画起: 越旧的越靠后偏移, 最新的盖在最上面
+        shown.reversed().forEachIndexed { i, url ->
+            val layer = shown.size - 1 - i
+            CoverImage(
+                url,
+                title,
+                Modifier
+                    .size(width = 104.dp, height = 64.dp)
+                    .align(Alignment.TopStart)
+                    .offset(x = (layer * 6).dp, y = (layer * 4).dp)
+                    .rotate((layer - 2) * 1.5f),
+                RoundedCornerShape(6.dp),
+            )
+        }
+    }
+}
+
+/**
+ * 液态玻璃面板: 开源库 vitro (Apache-2.0, Apple Liquid Glass 的 Compose 实现,
+ * AGSL 真模糊/折射/高光, 旧版本自动降级)。
+ * 开关关或没有backdrop时退回半透明黑底。
+ * 用法: 屏幕根节点 .glassBackdrop(backdrop) 标记背景内容, 面板用本修饰符。
+ */
+fun Modifier.glassPanel(backdrop: GlassBackdrop?, shape: CornerBasedShape): Modifier =
+    if (!SettingsStore.glassEffect || backdrop == null) {
+        this.background(Color.Black.copy(alpha = 0.55f), shape)
+    } else {
+        this.glassEffect(backdrop, Glass.Regular, shape)
+    }
+
+/** 二维码位图(关于页扫码进仓库) */
+fun makeQrBitmap(text: String, size: Int = 320): android.graphics.Bitmap {
+    val matrix = com.google.zxing.qrcode.QRCodeWriter().encode(
+        text,
+        com.google.zxing.BarcodeFormat.QR_CODE,
+        size,
+        size,
+    )
+    val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+    for (x in 0 until size) {
+        for (y in 0 until size) {
+            bmp.setPixel(x, y, if (matrix.get(x, y)) 0xFF101418.toInt() else 0xFFFFFFFF.toInt())
+        }
+    }
+    return bmp
 }

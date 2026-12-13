@@ -42,6 +42,7 @@ import com.wzw.bilitv.data.api.HistoryItem
 import com.wzw.bilitv.data.api.NavData
 import com.wzw.bilitv.ui.components.BiliPalette
 import com.wzw.bilitv.ui.components.CoverImage
+import com.wzw.bilitv.ui.components.StackedCovers
 import com.wzw.bilitv.ui.components.coverModel
 import com.wzw.bilitv.ui.components.rememberTvFocus
 
@@ -61,6 +62,7 @@ fun MineScreen(
     var loading by remember { mutableStateOf(true) }
     var history by remember { mutableStateOf<List<HistoryItem>>(emptyList()) }
     var folders by remember { mutableStateOf<List<FavFolder>>(emptyList()) }
+    var folderCovers by remember { mutableStateOf<Map<Long, List<String>>>(emptyMap()) }
 
     LaunchedEffect(Unit) {
         val nav = runCatching { ApiClient.api.nav().data }.getOrNull()
@@ -71,6 +73,18 @@ fun MineScreen(
             folders = runCatching { ApiClient.api.favFolders().data }.getOrNull().orEmpty()
         }
         loading = false
+    }
+
+    // 每个收藏夹拉最新5个视频封面, 做卡片堆叠封面
+    LaunchedEffect(folders) {
+        val m = mutableMapOf<Long, List<String>>()
+        folders.take(5).forEach { f ->
+            val covers = runCatching {
+                ApiClient.api.favResources(f.fid).data?.medias?.take(5)?.map { it.cover }
+            }.getOrNull().orEmpty()
+            if (covers.isNotEmpty()) m[f.fid] = covers
+        }
+        folderCovers = m
     }
 
     Column(
@@ -156,6 +170,7 @@ fun MineScreen(
             folders.take(5).forEach { f ->
                 ListRow(
                     coverUrl = coverModel(f.cover),
+                    stack = folderCovers[f.fid].orEmpty(),
                     title = f.name,
                     subtitle = "打开文件夹",
                     onClick = onOpenFavAll,
@@ -223,6 +238,7 @@ private fun ListRow(
     coverUrl: String?,
     title: String,
     subtitle: String,
+    stack: List<String> = emptyList(),
     onClick: () -> Unit,
 ) {
     val focus = rememberTvFocus()
@@ -241,7 +257,11 @@ private fun ListRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CoverImage(coverUrl, title, Modifier.size(width = 128.dp, height = 76.dp), RoundedCornerShape(6.dp))
+            if (stack.isNotEmpty()) {
+                StackedCovers(stack, title, Modifier.size(width = 128.dp, height = 76.dp))
+            } else {
+                CoverImage(coverUrl, title, Modifier.size(width = 128.dp, height = 76.dp), RoundedCornerShape(6.dp))
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,

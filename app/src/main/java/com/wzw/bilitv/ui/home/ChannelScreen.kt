@@ -1,5 +1,6 @@
 package com.wzw.bilitv.ui.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,7 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -109,6 +112,7 @@ fun ZoneGrid(
     var sel by remember { mutableStateOf<Map<Int, ZoneFilterValue>>(emptyMap()) }
     var loading by remember { mutableStateOf(true) }
     var loadingMore by remember { mutableStateOf(false) }
+    var filterOpen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     suspend fun fetch(page: Int, append: Boolean) {
@@ -182,6 +186,7 @@ fun ZoneGrid(
         return
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -208,33 +213,24 @@ fun ZoneGrid(
             }
         }
 
-        // 筛选条件
-        filters.forEachIndexed { fi, f ->
-            if (f.values.size > 1) {
-                Row(
-                    modifier = Modifier
-                        .padding(top = 10.dp)
-                        .horizontalScroll(rememberScrollState()),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        f.name,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = BiliPalette.TextSec,
-                    )
-                    f.values.forEach { v ->
-                        val on = sel[fi]?.keyword == v.keyword
-                        FilterChip(
-                            label = v.name,
-                            selected = on,
-                            onClick = {
-                                sel = if (on) sel - fi else sel + (fi to v)
-                            },
-                        )
-                    }
-                }
-            }
+        // 条件找片入口 → 二级页面
+        val selNames = filters.mapIndexedNotNull { fi, _ -> sel[fi]?.name }
+        val focusFilter = rememberTvFocus()
+        Surface(
+            onClick = { filterOpen = true },
+            modifier = Modifier
+                .padding(top = 10.dp)
+                .then(focusFilter.modifier),
+            border = focusFilter.border,
+            color = BiliPalette.SurfaceHi,
+            shape = RoundedCornerShape(10.dp),
+        ) {
+            Text(
+                if (selNames.isEmpty()) "条件找片" else "条件找片: ${selNames.joinToString(" · ")}",
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                color = BiliPalette.TextPri,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
 
         Text(
@@ -288,6 +284,109 @@ fun ZoneGrid(
                     color = BiliPalette.TextPri,
                 )
             }
+        }
+    }
+
+    // 条件找片二级页面
+    if (filterOpen) {
+        FilterPage(
+            filters = filters,
+            sel = sel,
+            onSelChange = { sel = it },
+            onClose = { filterOpen = false },
+            onApply = {
+                filterOpen = false
+                pn = 1
+                scope.launch { fetch(1, false) }
+            },
+        )
+    }
+    }
+}
+
+/** 条件找片二级页面: 全屏筛选面板, 应用后重新拉列表 */
+@Composable
+private fun FilterPage(
+    filters: List<ZoneFilter>,
+    sel: Map<Int, ZoneFilterValue>,
+    onSelChange: (Map<Int, ZoneFilterValue>) -> Unit,
+    onClose: () -> Unit,
+    onApply: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF0B0E11))
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val focusBack = rememberTvFocus()
+            Surface(
+                onClick = onClose,
+                modifier = focusBack.modifier,
+                border = focusBack.border,
+                color = BiliPalette.SurfaceHi,
+                shape = RoundedCornerShape(8.dp),
+            ) {
+                Text(
+                    "‹ 返回",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    color = BiliPalette.TextPri,
+                )
+            }
+            Text(
+                "条件找片",
+                modifier = Modifier.padding(start = 12.dp),
+                style = MaterialTheme.typography.titleMedium,
+                color = BiliPalette.TextPri,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "选条件点「应用」重新找片, 「返回」不改列表。",
+            style = MaterialTheme.typography.bodySmall,
+            color = BiliPalette.TextSec,
+        )
+        filters.forEachIndexed { fi, f ->
+            if (f.values.size > 1) {
+                Text(
+                    f.name,
+                    modifier = Modifier.padding(top = 14.dp, bottom = 6.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = BiliPalette.TextSec,
+                )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    f.values.forEach { v ->
+                        val on = sel[fi]?.keyword == v.keyword
+                        FilterChip(
+                            label = v.name,
+                            selected = on,
+                            onClick = {
+                                onSelChange(if (on) sel - fi else sel + (fi to v))
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+        val focusApply = rememberTvFocus()
+        Surface(
+            onClick = onApply,
+            modifier = focusApply.modifier,
+            border = focusApply.border,
+            color = BiliPalette.Accent,
+            shape = RoundedCornerShape(10.dp),
+        ) {
+            Text(
+                "应用",
+                modifier = Modifier.padding(horizontal = 48.dp, vertical = 10.dp),
+                color = Color.White,
+            )
         }
     }
 }
