@@ -87,13 +87,14 @@
 
 | 层 | 选型 |
 |---|---|
-| UI | Compose + Material 3 |
+| UI | Compose + Material 3（BOM 2026.09.00） |
+| 玻璃效果 | vitro 0.1.0（Apache-2.0，Apple Liquid Glass 的 Compose 实现） |
 | 播放器 | Media3 ExoPlayer |
 | 网络 | Retrofit + OkHttp（cookie jar / WBI 签名 / buvid 前置） |
 | 登录 | passport QR 扫码（ZXing 渲染） |
 | 手机输入桥 | NanoHTTPD 内嵌服务 |
 | 图片 | Coil |
-| 构建 | Gradle 8.9 + AGP 8.7.3 + Kotlin 2.0.21，compileSdk 34 |
+| 构建 | Gradle 9.4.1 + AGP 9.2.0 + Kotlin 2.4.21，compileSdk 37 / minSdk 24 |
 
 ## 构建
 
