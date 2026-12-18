@@ -58,6 +58,9 @@
   `io.github.itshedimisawi:vitro`，Apple Liquid Glass 的 Compose 实现）。屏幕根节点要
   `.glassBackdrop(backdrop)` 标记背景，面板才能采到内容。开关在 `SettingsStore.glassEffect`，
   新手引导和设置页都有开关，别弄丢。
+- **vitro 玻璃节点会抢 tap**（默认吃指针事件做按压反馈，`isInteractive=false` 也救不了）。
+  所以玻璃永远做**内容下面的装饰层**：`Box { Box(玻璃); 内容 }`，别把 glassPanel 挂在
+  可点容器（Surface/Row）自己身上——挂了整块点不动，历次"输入全死"都是这个坑。
 - 档位：`SettingsStore.speedMode`（普通档/极速档）。极速档 = 不加载封面、推荐页右侧显详情
   文字、feed/分区分页更小、关自动刷新、无预览播放器。加新功能时先想极速档怎么办。
 - 设置项全在 `SettingsScreen`，加开关时**同步**考虑：设置页 + 新手引导（如适用）+ 重置逻辑。
