@@ -77,6 +77,10 @@
 
 ## 发版流程（照做，别跳步）
 
+**别随意创建版本**：改东西不等于发版。只有用户明确说要发版时才动
+versionCode/versionName、打 tag、跑 `gh release create`。日常改动提交推送就行，
+版本号留着。
+
 1. 改 `app/build.gradle.kts` 的 versionCode/versionName。
 2. `gradle :app:assembleDebug` 过了再提交。
 3. 先装模拟器验证，再装显示器（`adb -s 192.168.31.98:5555 install -r -g ...`）。
