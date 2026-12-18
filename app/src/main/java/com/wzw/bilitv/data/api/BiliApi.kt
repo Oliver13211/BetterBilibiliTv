@@ -33,6 +33,13 @@ interface BiliApi {
         @Query("fourk") fourk: Int = 1,
     ): ApiResponse<PlayurlData>
 
+    /** 「N人正在看」实时在线数(传bvid+cid; 番剧单集要用自己的bvid/cid, 只给ep_id会-400) */
+    @GET("x/player/online/total")
+    suspend fun onlineTotal(
+        @Query("bvid") bvid: String,
+        @Query("cid") cid: Long,
+    ): ApiResponse<OnlineTotalData>
+
     /** 用户信息: 验证会话cookie是否生效 */
     @GET("x/web-interface/nav")
     suspend fun nav(): ApiResponse<NavData>

@@ -45,6 +45,16 @@ object SettingsStore {
         get() = sp().getBoolean("speed_mode", false)
         set(v) = sp().edit().putBoolean("speed_mode", v).apply()
 
+    /** 进度条常驻: 播放器画面底部常驻细进度条(播放中也显示) */
+    var progressAlways: Boolean
+        get() = sp().getBoolean("progress_always", false)
+        set(v) = sp().edit().putBoolean("progress_always", v).apply()
+
+    /** 显示「N人正在看」: 播放器左上角常驻在线人数 */
+    var showWatching: Boolean
+        get() = sp().getBoolean("show_watching", false)
+        set(v) = sp().edit().putBoolean("show_watching", v).apply()
+
     /** 可见频道category id, 按用户排序 */
     var channels: List<Int>
         get() {

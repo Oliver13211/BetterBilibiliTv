@@ -24,6 +24,7 @@ data class SearchVideo(
 data class ViewInfo(
     @SerializedName("aid") val aid: Long = 0,
     @SerializedName("cid") val cid: Long = 0,
+    @SerializedName("bvid") val bvid: String = "",
     @SerializedName("title") val title: String = "",
     @SerializedName("desc") val desc: String = "",
     @SerializedName("owner") val owner: Owner = Owner(),
@@ -127,6 +128,14 @@ data class OtherStatesData(
     @SerializedName("has_like") val hasLike: Boolean = false,
     @SerializedName("has_follow") val hasFollow: Boolean = false,
 )
+
+// ---- 「N人正在看」(x/player/online/total, 传bvid+cid) ----
+// total 是B站格式化好的字符串(如"1.2万"); show_switch.total=false 表示B站选择隐藏。
+data class OnlineTotalData(
+    @SerializedName("total") val total: String = "",
+    @SerializedName("show_switch") val showSwitch: ShowSwitch = ShowSwitch(),
+)
+data class ShowSwitch(@SerializedName("total") val total: Boolean = false)
 
 // ---- 我的关注列表(followings, cookie鉴权可用) ----
 data class FollowingsData(

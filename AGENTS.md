@@ -50,8 +50,10 @@
   别把它们当常量缓存。
 - logo 走 `BiliLogo()`（Canvas 自绘小电视），开屏 `SplashScreen` 也用它；
   别再造第二个 logo。开屏和关于页有 "made with ❤️ and Qwen4 35b a3b" 署名，别删。
-- 播放器设置菜单在**屏幕下方**（底部玻璃功能条，chip 横排），不是右侧面板——
-  这是云视听小电视的布局，别改回去。
+- 播放器是**统一悬浮面板**（`PlayerPanel`，屏幕下方，玻璃/半透明底）：信息+关注/点赞/
+  投币/收藏、进度条、清晰度、弹幕/倍速/快进快退、切换视频、分批。OK 暂停唤出/恢复收起，
+  菜单键开关，BACK 收起。不是右侧面板——云视听小电视布局，别改回去。
+  两项显示设置在 `SettingsStore`：`progressAlways`（进度条常驻）、`showWatching`（N人正在看）。
 - 封面一律走 `CoverImage()`：普通档加载真图，极速档自动换渐变占位+标题首字，别直接塞
   AsyncImage。收藏夹封面用 `StackedCovers()`（5 张最新封面卡片堆叠）。
 - 玻璃效果走 `glassPanel(backdrop, shape)`，底层是开源库 **vitro**（Apache-2.0，
@@ -61,6 +63,9 @@
 - **vitro 玻璃节点会抢 tap**（默认吃指针事件做按压反馈，`isInteractive=false` 也救不了）。
   所以玻璃永远做**内容下面的装饰层**：`Box { Box(玻璃); 内容 }`，别把 glassPanel 挂在
   可点容器（Surface/Row）自己身上——挂了整块点不动，历次"输入全死"都是这个坑。
+- **玻璃装饰层用 `matchParentSize` 包内容，别用 `fillMaxSize`**：fillMaxSize 会把内层 Box
+  撑到全屏高（玻璃铺满整屏、把内容也糊住），matchParentSize 让玻璃只包内容大小
+  （Box 尺寸由内容定），才是真·底部悬浮面板。播放器面板踩过这个坑。
 - 档位：`SettingsStore.speedMode`（普通档/极速档）。极速档 = 不加载封面、推荐页右侧显详情
   文字、feed/分区分页更小、关自动刷新、无预览播放器。加新功能时先想极速档怎么办。
 - 设置项全在 `SettingsScreen`，加开关时**同步**考虑：设置页 + 新手引导（如适用）+ 重置逻辑。

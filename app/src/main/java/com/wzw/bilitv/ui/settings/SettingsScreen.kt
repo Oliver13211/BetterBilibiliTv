@@ -49,6 +49,8 @@ fun SettingsScreen(
     var qn by remember { mutableStateOf(SettingsStore.defaultQn) }
     var dmAuto by remember { mutableStateOf(SettingsStore.danmakuAuto) }
     var glass by remember { mutableStateOf(com.wzw.bilitv.data.settings.SettingsStore.glassEffect) }
+    var progressAlways by remember { mutableStateOf(com.wzw.bilitv.data.settings.SettingsStore.progressAlways) }
+    var showWatching by remember { mutableStateOf(com.wzw.bilitv.data.settings.SettingsStore.showWatching) }
     var channels by remember { mutableStateOf(SettingsStore.channels) }
 
     Column(
@@ -124,6 +126,45 @@ fun SettingsScreen(
         ) {
             Text(
                 "液态玻璃效果: ${if (glass) "开" else "关"}",
+                modifier = Modifier.padding(14.dp),
+                color = BiliPalette.TextPri,
+            )
+        }
+
+        SectionTitle("播放器显示")
+        val focusProgress = rememberTvFocus()
+        Surface(
+            onClick = {
+                com.wzw.bilitv.data.settings.SettingsStore.progressAlways =
+                    !com.wzw.bilitv.data.settings.SettingsStore.progressAlways
+                progressAlways = !progressAlways
+            },
+            modifier = Modifier.fillMaxWidth().then(focusProgress.modifier),
+            border = focusProgress.border,
+            color = BiliPalette.Surface,
+            shape = RoundedCornerShape(10.dp),
+        ) {
+            Text(
+                "进度条常驻: ${if (progressAlways) "开" else "关"}（播放时也显示进度）",
+                modifier = Modifier.padding(14.dp),
+                color = BiliPalette.TextPri,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        val focusWatching = rememberTvFocus()
+        Surface(
+            onClick = {
+                com.wzw.bilitv.data.settings.SettingsStore.showWatching =
+                    !com.wzw.bilitv.data.settings.SettingsStore.showWatching
+                showWatching = !showWatching
+            },
+            modifier = Modifier.fillMaxWidth().then(focusWatching.modifier),
+            border = focusWatching.border,
+            color = BiliPalette.Surface,
+            shape = RoundedCornerShape(10.dp),
+        ) {
+            Text(
+                "显示「N人正在看」: ${if (showWatching) "开" else "关"}",
                 modifier = Modifier.padding(14.dp),
                 color = BiliPalette.TextPri,
             )
