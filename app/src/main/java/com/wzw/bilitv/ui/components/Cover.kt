@@ -106,23 +106,28 @@ fun StackedCovers(covers: List<String>, title: String, modifier: Modifier) {
  * 开关关或没有backdrop时退回半透明黑底。
  * 用法: 屏幕根节点 .glassBackdrop(backdrop) 标记背景内容, 面板用本修饰符。
  */
-fun Modifier.glassPanel(backdrop: GlassBackdrop?, shape: CornerBasedShape): Modifier =
+fun Modifier.glassPanel(backdrop: GlassBackdrop?, shape: CornerBasedShape): Modifier {
     if (!SettingsStore.glassEffect || backdrop == null) {
-        this.background(Color.Black.copy(alpha = 0.55f), shape)
-    } else {
-        // 磨砂玻璃感但保住可读性: vitro 的模糊在 Android13+ 会把整个背景层糊掉
-        // (半径调小也没用, 结构性问题, 模拟器和真电视都复现整屏糊), 弃用它。
-        // 改用半透明深色底 + 顶部高光 + 细描边: 远看是磨砂玻璃, 内容永远清楚。
-        this
-            .background(BiliPalette.Panel, shape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.09f), Color.Transparent),
-                ),
-                shape,
-            )
-            .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
+        return this.background(Color.Black.copy(alpha = 0.55f), shape)
     }
+    // 玻璃质感 = 半透明压暗底 + 顶部高光 + 明显描边(组件带描边和玻璃质感背景)。
+    // vitro 真模糊在 Android13+ 铺满背景层(clip 裁不住), 自绘 RenderEffect 模糊在
+    // 当前 compose 版本 API 太碎(抽象 RenderEffect 无 createBlurEffect、DrawScope 无 drawLayer),
+    // 都不可靠; 磨砂+描边+高光在所有设备稳定可读。
+    return this
+        .background(Color.Black.copy(alpha = 0.42f), shape)
+        .background(
+            Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.16f),
+                    Color.White.copy(alpha = 0.04f),
+                    Color.Transparent,
+                ),
+            ),
+            shape,
+        )
+        .border(1.5.dp, Color.White.copy(alpha = 0.35f), shape)
+}
 
 /** 二维码位图(关于页扫码进仓库) */
 fun makeQrBitmap(text: String, size: Int = 320): android.graphics.Bitmap {
