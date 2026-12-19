@@ -1,6 +1,7 @@
 package com.wzw.bilitv.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -21,9 +22,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.wzw.bilitv.data.api.BiliUrls
 import com.wzw.bilitv.data.settings.SettingsStore
-import io.github.itshedimisawi.vitro.Glass
 import io.github.itshedimisawi.vitro.GlassBackdrop
-import io.github.itshedimisawi.vitro.glassEffect
 
 /**
  * 封面图model: 极速档返回null(Coil不加载图, 弱机省解码/带宽)。
@@ -111,20 +110,18 @@ fun Modifier.glassPanel(backdrop: GlassBackdrop?, shape: CornerBasedShape): Modi
     if (!SettingsStore.glassEffect || backdrop == null) {
         this.background(Color.Black.copy(alpha = 0.55f), shape)
     } else {
-        // 加强配方: 更大模糊半径+折射+高光+饱和, 电视远看也明显是玻璃
-        this.glassEffect(
-            backdrop,
-            Glass.Regular.copy(
-                blurRadius = 48.dp,
-                refractionAmount = 1.8.dp,
-                highlightIntensity = 1.8f,
-                saturation = 1.35f,
-                shadowOpacity = 0.45f,
-                // 关键: 玻璃默认interactive会抢tap做按压反馈, 关掉否则整块点不动
-                isInteractive = false,
-            ),
-            shape,
-        )
+        // 磨砂玻璃感但保住可读性: vitro 的模糊在 Android13+ 会把整个背景层糊掉
+        // (半径调小也没用, 结构性问题, 模拟器和真电视都复现整屏糊), 弃用它。
+        // 改用半透明深色底 + 顶部高光 + 细描边: 远看是磨砂玻璃, 内容永远清楚。
+        this
+            .background(BiliPalette.Panel, shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.09f), Color.Transparent),
+                ),
+                shape,
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
     }
 
 /** 二维码位图(关于页扫码进仓库) */

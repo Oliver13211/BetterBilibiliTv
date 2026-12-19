@@ -56,16 +56,16 @@
   两项显示设置在 `SettingsStore`：`progressAlways`（进度条常驻）、`showWatching`（N人正在看）。
 - 封面一律走 `CoverImage()`：普通档加载真图，极速档自动换渐变占位+标题首字，别直接塞
   AsyncImage。收藏夹封面用 `StackedCovers()`（5 张最新封面卡片堆叠）。
-- 玻璃效果走 `glassPanel(backdrop, shape)`，底层是开源库 **vitro**（Apache-2.0，
-  `io.github.itshedimisawi:vitro`，Apple Liquid Glass 的 Compose 实现）。屏幕根节点要
-  `.glassBackdrop(backdrop)` 标记背景，面板才能采到内容。开关在 `SettingsStore.glassEffect`，
-  新手引导和设置页都有开关，别弄丢。
-- **vitro 玻璃节点会抢 tap**（默认吃指针事件做按压反馈，`isInteractive=false` 也救不了）。
-  所以玻璃永远做**内容下面的装饰层**：`Box { Box(玻璃); 内容 }`，别把 glassPanel 挂在
-  可点容器（Surface/Row）自己身上——挂了整块点不动，历次"输入全死"都是这个坑。
+- 玻璃面板走 `glassPanel(backdrop, shape)`：磨砂半透明底 + 顶部高光 + 细描边，可读性优先。
+  开关在 `SettingsStore.glassEffect`（关=纯半透明黑），新手引导和设置页都有开关，别弄丢。
+- **别再用 vitro 的 `glassEffect` 做真模糊**：它在 Android13+ 的全效路径把模糊铺满整个
+  背景层（没裁到面板范围），整屏糊、半径调小也没用——模拟器和真电视都复现过"全糊"投诉。
+  vitro 依赖还在（`glassBackdrop` 根节点标记仍保留），但 glassPanel 不再调 glassEffect。
+- 玻璃永远做**内容下面的装饰层**：`Box { Box(玻璃); 内容 }`，别把 glassPanel 挂在可点容器
+  （Surface/Row）自己身上——挂了整块点不动，历次"输入全死"都是这个坑。
 - **玻璃装饰层用 `matchParentSize` 包内容，别用 `fillMaxSize`**：fillMaxSize 会把内层 Box
-  撑到全屏高（玻璃铺满整屏、把内容也糊住），matchParentSize 让玻璃只包内容大小
-  （Box 尺寸由内容定），才是真·底部悬浮面板。播放器面板踩过这个坑。
+  撑到全屏高（玻璃铺满整屏），matchParentSize 让玻璃只包内容大小（Box 尺寸由内容定），
+  才是真·底部悬浮面板。播放器面板踩过这个坑。
 - 档位：`SettingsStore.speedMode`（普通档/极速档）。极速档 = 不加载封面、推荐页右侧显详情
   文字、feed/分区分页更小、关自动刷新、无预览播放器。加新功能时先想极速档怎么办。
 - 设置项全在 `SettingsScreen`，加开关时**同步**考虑：设置页 + 新手引导（如适用）+ 重置逻辑。
