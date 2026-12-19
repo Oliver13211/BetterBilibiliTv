@@ -12,8 +12,8 @@ android {
         applicationId = "com.wzw.bilitv"
         minSdk = 24
         targetSdk = 34
-        versionCode = 15
-        versionName = "0.7.5"
+        versionCode = 16
+        versionName = "0.7.6"
         ndk {
             // 32位包: 保留armeabi-v7a(另带64位与x86_64)
             abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
